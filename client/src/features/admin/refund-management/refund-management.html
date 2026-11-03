@@ -1,0 +1,289 @@
+@if (paginatedTickets(); as paginatedResult) {
+  <div class="mt-4 w-full flex flex-col gap-4">
+    <h2 class="text-2xl font-bold mb-2">Refund Management</h2>
+
+    <!-- Controls Top Bar -->
+    <div class="flex flex-wrap justify-between items-center gap-4 bg-base-200 p-4 rounded-xl">
+      <div class="flex flex-wrap gap-3 items-center">
+        <!-- Debounced Search Input -->
+        <input
+          type="text"
+          class="input input-bordered input-sm w-64 text-xs"
+          placeholder="Search ID, Reason, or Tier..."
+          [(ngModel)]="refundParams.searchTerm"
+          (ngModelChange)="onSearchChange($event)"
+        />
+
+        <!-- Inside your Controls Top Bar -->
+        <button
+          type="button"
+          class="btn btn-warning btn-sm text-neutral-900"
+          (click)="openForcePicker()"
+        >
+          ⚡ Force Refund
+        </button>
+
+        <!-- Date Range Dropdown -->
+        <select
+          class="select select-bordered select-sm w-40"
+          [(ngModel)]="refundParams.dateRange"
+          (change)="applyFilters()"
+        >
+          @for (opt of dateOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.display }}</option>
+          }
+        </select>
+
+        @if (refundParams.searchTerm) {
+          <div class="text-sm bg-base-100 py-1 px-3 border border-base-300 rounded-lg text-primary">
+            Searching: {{ refundParams.searchTerm }}
+          </div>
+        }
+      </div>
+
+      <!-- Paginator Component -->
+      @if (paginatedResult.metadata; as metadata) {
+        <app-paginator
+          [pageNumber]="metadata.currentPage"
+          [totalCount]="metadata.totalCount"
+          [totalPages]="metadata.totalPages"
+          [pageSize]="metadata.pageSize"
+          (pageChange)="onPageChange($event)"
+        />
+      }
+    </div>
+
+    <!-- Data Table (DaisyUI) -->
+    <div class="overflow-x-auto border rounded-box border-base-300 bg-base-100">
+      <table class="table table-zebra w-full">
+        <thead class="bg-base-200 text-base-content">
+          <tr>
+            <th>Date</th>
+            <th>Tran ID</th>
+            <th>Tier</th>
+            <th>Amount</th>
+            <th>Reason</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ticket of paginatedResult.items; track ticket.id) {
+            <tr>
+              <td>{{ ticket.requestedAt | date: 'medium' }}</td>
+              <td class="font-mono text-xs">{{ ticket.transaction.tranId }}</td>
+              <td>
+                <div class="badge badge-ghost">{{ ticket.transaction.subscriptionTier }}</div>
+              </td>
+              <td class="font-semibold">
+                {{ ticket.transaction.amount | currency: ticket.transaction.currency }}
+              </td>
+              <td class="max-w-xs truncate" [title]="ticket.reason">{{ ticket.reason }}</td>
+              <td>
+                <div class="flex gap-2">
+                  <button
+                    class="btn btn-success btn-sm text-white"
+                    (click)="openProcessModal(ticket, true)"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    class="btn btn-error btn-sm text-white"
+                    (click)="openProcessModal(ticket, false)"
+                  >
+                    Reject
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="text-center text-base-content/50 py-8">
+                No pending refund requests found matching your criteria.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+<!-- DaisyUI Action Modal -->
+<dialog class="modal" [class.modal-open]="showModal">
+  <div class="modal-box">
+    <h3 class="font-bold text-lg mb-4">
+      {{ isApproving ? 'Approve Refund' : 'Reject Refund' }}
+    </h3>
+
+    @if (selectedTicket; as ticket) {
+      <div class="alert alert-info shadow-sm mb-4 text-sm rounded-lg">
+        <div>
+          <span class="font-bold">Transaction ID:</span> {{ ticket.transaction.tranId }}<br />
+          <span class="font-bold">Amount:</span>
+          {{ ticket.transaction.amount | currency: ticket.transaction.currency }}<br />
+          <span class="font-bold">Tier to Revoke:</span> {{ ticket.transaction.subscriptionTier }}
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <span class="font-bold text-sm">User Reason:</span>
+        <p class="text-sm mt-1 bg-base-200 p-3 rounded-lg">{{ ticket.reason }}</p>
+      </div>
+    }
+
+    <div class="divider"></div>
+
+    <div class="form-control w-full">
+      <label class="label" for="adminNotes">
+        <span class="label-text font-semibold">
+          Admin Notes
+          @if (!isApproving) {
+            <span class="text-error">*</span>
+          }
+        </span>
+      </label>
+      <textarea
+        id="adminNotes"
+        class="textarea textarea-bordered h-24 w-full"
+        [(ngModel)]="adminNotes"
+        placeholder="Required for rejections, optional for approvals..."
+      >
+      </textarea>
+    </div>
+
+    <div class="modal-action">
+      <button class="btn" (click)="closeModal()" [disabled]="isProcessing">Cancel</button>
+
+      <button
+        class="btn text-white"
+        [class.btn-success]="isApproving"
+        [class.btn-error]="!isApproving"
+        (click)="submitProcess()"
+        [disabled]="isProcessing || (!isApproving && !adminNotes.trim())"
+      >
+        @if (isProcessing) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        Confirm {{ isApproving ? 'Approval' : 'Rejection' }}
+      </button>
+    </div>
+  </div>
+
+  <form method="dialog" class="modal-backdrop">
+    <button (click)="closeModal()">close</button>
+  </form>
+</dialog>
+
+<!-- Force Refund Picker Modal -->
+<dialog class="modal" [class.modal-open]="isForceRefundPickerOpen">
+  <div class="modal-box max-w-4xl bg-base-100">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="font-bold text-lg text-warning">⚡ Select Transaction to Force Refund</h3>
+      <button class="btn btn-sm btn-circle btn-ghost" (click)="closeForcePicker()">✕</button>
+    </div>
+
+    <!-- Live Filter Input -->
+    <div class="mb-4">
+      <input
+        type="text"
+        class="input input-bordered input-sm w-72 text-xs"
+        placeholder="Search by Date, Tran ID, Tier, or Amount..."
+        [(ngModel)]="txPickerSearch"
+        (ngModelChange)="onTxSearchChange($event)"
+      />
+    </div>
+
+    <!-- Eligible Transactions Table -->
+    <div class="overflow-x-auto max-h-80 border rounded-box border-base-300">
+      <table class="table table-sm table-zebra w-full text-xs">
+        <thead class="bg-base-200 sticky top-0 z-10">
+          <tr>
+            <th>Paid At</th>
+            <th>Tran ID</th>
+            <th>Tier</th>
+            <th>Amount</th>
+            <th>Prior Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (refundableTxResult()?.items; as txItems) {
+            @for (tx of txItems; track tx.id) {
+              <tr>
+                <td>{{ tx.paidAt | date: 'shortDate' }}</td>
+                <td class="font-mono text-[10px]">{{ tx.tranId }}</td>
+                <td>
+                  <span class="badge badge-ghost badge-sm">{{ tx.subscriptionTier }}</span>
+                </td>
+                <td class="font-semibold">{{ tx.amount | currency: tx.currency }}</td>
+                <td>
+                  @if (tx.previousRefundStatus === 'REJECTED') {
+                    <span class="badge badge-error badge-xs">Rejected</span>
+                  } @else {
+                    <span class="text-base-content/50">None</span>
+                  }
+                </td>
+                <td>
+                  <button
+                    class="btn btn-warning btn-xs text-neutral-900"
+                    (click)="selectTxForForceRefund(tx)"
+                  >
+                    Select
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="text-center py-6 text-base-content/50">
+                  No successful transactions found matching criteria.
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Confirmation Step once an item is selected -->
+    @if (selectedTxToForce(); as selectedTx) {
+      <div class="divider my-4"></div>
+      <div class="alert alert-warning shadow-sm text-xs mb-3">
+        Selected: <strong class="font-mono">{{ selectedTx.tranId }}</strong> ({{
+          selectedTx.amount | currency: selectedTx.currency
+        }})
+      </div>
+
+      <div class="form-control mb-3">
+        <label class="label py-1">
+          <span class="label-text text-xs font-semibold"
+            >Mandatory Admin Notes <span class="text-error">*</span></span
+          >
+        </label>
+        <textarea
+          class="textarea textarea-bordered text-xs h-20 w-full focus:textarea-warning"
+          placeholder="Reason for manual override (e.g., Escalation via Support Ticket #123)..."
+          [(ngModel)]="forceAdminNotes"
+        >
+        </textarea>
+      </div>
+
+      <div class="modal-action">
+        <button class="btn btn-sm btn-ghost" (click)="selectedTxToForce.set(null)">Deselect</button>
+        <button
+          class="btn btn-sm btn-warning text-neutral-900"
+          [disabled]="isForceProcessing || !forceAdminNotes.trim()"
+          (click)="confirmForceRefund(selectedTx.tranId)"
+        >
+          @if (isForceProcessing) {
+            <span class="loading loading-spinner loading-xs"></span>
+          }
+          Confirm Force Refund
+        </button>
+      </div>
+    }
+  </div>
+
+  <form method="dialog" class="modal-backdrop">
+    <button (click)="!isForceProcessing && closeForcePicker()">close</button>
+  </form>
+</dialog>

@@ -1,0 +1,136 @@
+<div class="flex flex-col w-full gap-6">
+  <!-- AI Semantic Search Bar -->
+  <div class="bg-base-200 p-6 rounded-xl shadow-sm text-center">
+    <h2 class="text-2xl font-bold mb-2 text-primary">Smart AI Matchmaking</h2>
+    <p class="text-base-content/70 mb-4">
+      Describe the kind of person you are looking for in plain English. Our AI will understand the
+      meaning behind your words to find the perfect match.
+    </p>
+
+    <div class="flex flex-col gap-4 max-w-2xl mx-auto">
+      <div class="flex gap-2 w-full relative">
+        <div class="relative w-full">
+          <input
+            type="text"
+            [(ngModel)]="searchPrompt"
+            (keyup.enter)="searchAiMatches()"
+            [disabled]="remainingSearches() === 0 || isSearching()"
+            maxlength="200"
+            placeholder="e.g., An outgoing person who loves hiking..."
+            class="input input-bordered input-primary w-full shadow-inner pr-24"
+          />
+
+          <!-- Character Counter & Remaining Badge -->
+          <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+            <span class="text-xs text-base-content/50">{{ searchPrompt().length }}/200</span>
+
+            @if (remainingSearches() !== null) {
+              <span
+                class="badge badge-sm"
+                [class.badge-primary]="remainingSearches()! > 0"
+                [class.badge-error]="remainingSearches() === 0"
+              >
+                {{ remainingSearches() }} left
+              </span>
+            }
+          </div>
+        </div>
+
+        <button
+          (click)="searchAiMatches()"
+          [disabled]="isSearching() || !searchPrompt().trim() || remainingSearches() === 0"
+          class="btn btn-primary min-w-[100px]"
+        >
+          @if (isSearching()) {
+            <span class="loading loading-spinner"></span>
+          } @else {
+            Search
+          }
+        </button>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="alert alert-warning shadow-sm text-left mt-2">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="stroke-current shrink-0 h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+            />
+          </svg>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Standard Hard Filters & Paginator -->
+  @if (paginatedMembers(); as paginatedResult) {
+    <div
+      class="flex justify-between items-center bg-base-100 p-4 rounded-lg shadow-sm border border-base-200"
+    >
+      <div class="flex gap-3 items-center">
+        <button (click)="openModal()" class="btn btn-outline btn-sm">Adjust Filters</button>
+        <button (click)="resetFilters()" class="btn btn-ghost btn-sm">Clear Filters</button>
+        <div class="text-sm font-semibold text-primary ml-2">
+          {{ paginatedResult.metadata.totalCount }} AI Matches Found
+        </div>
+      </div>
+
+      @if (paginatedResult.metadata; as metadata) {
+        <app-paginator
+          [pageNumber]="metadata.currentPage"
+          [totalCount]="metadata.totalCount"
+          [totalPages]="metadata.totalPages"
+          [pageSize]="metadata.pageSize"
+          (pageChange)="onPageChange($event)"
+        />
+      }
+    </div>
+
+    <!-- Member Grid -->
+    @if (paginatedResult.items; as members) {
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 mt-2">
+        @for (member of members; track member.id) {
+          <app-member-card [member]="member" />
+        }
+      </div>
+    }
+
+    @if (paginatedResult.items.length === 0) {
+      <div class="text-center p-10 text-lg text-base-content/60">
+        No matches found for this prompt and filter combination. Try adjusting your search!
+      </div>
+    }
+  }
+</div>
+
+<!-- Modal for Hard Filters -->
+<app-filter-modal #filterModal (submitData)="onFilterChange($event)" />
+
+<!-- Recruiter Notice Alert -->
+@if (showRecruiterNote) {
+  <div role="alert" class="alert alert-info bg-blue-50 text-blue-900 border border-blue-200 shadow-sm mb-6 p-4 rounded-lg flex items-start relative">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current shrink-0 w-6 h-6 mr-3 mt-0.5">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+    </svg>
+    <div class="pr-6">
+      <h3 class="font-bold text-sm">Portfolio Note for Recruiters</h3>
+      <div class="text-xs mt-1">
+        This AI Smart Search is currently powered by a free-tier API to demonstrate LLM intent parsing and Qdrant Vector Search. If you experience a timeout due to free-tier server capacity limits, please try again later.
+      </div>
+    </div>
+    <!-- Close Button -->
+    <button (click)="showRecruiterNote = false" class="absolute top-4 right-4 text-blue-500 hover:text-blue-900">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+      </svg>
+    </button>
+  </div>
+}

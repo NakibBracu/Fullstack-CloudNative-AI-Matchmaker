@@ -1,0 +1,61 @@
+<div class="flex justify-center items-center px-4 py-12 w-full min-h-[60vh]">
+  <div class="card bg-base-100 shadow-xl w-full max-w-3xl border border-base-200">
+    
+    @if (isLoading) {
+      <div class="card-body items-center justify-center py-20">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+        <p class="mt-4 text-base-content/70">Loading ticket details...</p>
+      </div>
+    } 
+    @else if (error) {
+      <div class="card-body items-center text-center py-16">
+        <div class="text-error mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-16 h-16"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+        </div>
+        <h2 class="text-2xl font-bold mb-2">Access Denied</h2>
+        <p class="text-base-content/70 mb-6">{{ error }}</p>
+        <a routerLink="/" class="btn btn-primary">Return to Home</a>
+      </div>
+    } 
+    @else if (ticket) {
+      <div class="card-body">
+        
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-base-200 pb-4 mb-4">
+          <div>
+            <h2 class="text-2xl font-bold">{{ ticket.subject }}</h2>
+            <p class="text-sm opacity-60 mt-1">Ticket #{{ ticket.ticketNumber }} • Submitted {{ ticket.createdAt | date:'medium' }}</p>
+          </div>
+          <div class="badge badge-lg" [ngClass]="getStatusBadgeClass(ticket.status)">
+            {{ getStatusText(ticket.status) }}
+          </div>
+        </div>
+
+        <!-- Original Message -->
+        <div class="mb-8">
+          <h3 class="text-sm font-semibold opacity-50 uppercase tracking-wider mb-2">Your Message</h3>
+          <div class="bg-base-200/50 p-4 rounded-lg">
+            <p class="whitespace-pre-wrap break-words">{{ ticket.message }}</p>
+          </div>
+        </div>
+
+        <!-- Admin Reply (Only shows if status is Replied/Closed) -->
+        @if (ticket.adminReply) {
+          <div>
+            <h3 class="text-sm font-semibold text-primary uppercase tracking-wider mb-2">Support Team Reply</h3>
+            <div class="bg-primary/10 border-l-4 border-primary p-4 rounded-r-lg">
+              <p class="whitespace-pre-wrap">{{ ticket.adminReply }}</p>
+              <p class="text-xs opacity-60 mt-3">Replied on {{ ticket.repliedAt | date:'medium' }}</p>
+            </div>
+          </div>
+        } @else {
+          <div class="text-center py-8 opacity-60 flex flex-col items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8 mb-2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+            <p>Our team is reviewing your request and will reply shortly.</p>
+          </div>
+        }
+
+      </div>
+    }
+  </div>
+</div>

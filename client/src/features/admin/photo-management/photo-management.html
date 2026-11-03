@@ -1,0 +1,51 @@
+@if (photos().length > 0) {
+  <!-- Wrap in a container to manage the layout with the load more button -->
+  <div class="flex flex-col gap-4 h-[65vh] overflow-auto p-5">
+    <!-- Photo Grid -->
+    <div class="grid grid-cols-4 auto-rows-min gap-3">
+      @for (photo of photos(); track photo.id) {
+        <div class="relative group">
+          <!-- Photo -->
+          <img [src]="photo.url" alt="photo pending approval" class="w-full rounded-lg" />
+
+          @if (photo.displayName) {
+            <span class="absolute top-2 left-2 badge badge-neutral opacity-80">
+              {{ photo.displayName }}
+            </span>
+          }
+
+          <!-- Buttons: Appear on hover -->
+          <div
+            class="absolute inset-0 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-black/40 rounded-lg"
+          >
+            <!-- Delete Photo -->
+            <button
+              class="btn btn-error btn-sm"
+              [disabled]="photo.url === memberService.member()?.imageUrl"
+              (click)="deletePhoto(photo.id)"
+            >
+              Delete
+            </button>
+
+            <!-- Approve Photo -->
+            <button class="btn btn-success btn-sm" (click)="approvePhoto(photo.id)">Approve</button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Cursor Pagination Load More Button -->
+    @if (nextCursor()) {
+      <div class="flex justify-center mt-4">
+        <button class="btn btn-primary" (click)="loadPhotos()" [disabled]="loading()">
+          @if (loading()) {
+            <span class="loading loading-spinner"></span>
+          }
+          Load More Photos
+        </button>
+      </div>
+    }
+  </div>
+} @else {
+  <p class="text-gray-500 p-5">No photos available for moderation.</p>
+}

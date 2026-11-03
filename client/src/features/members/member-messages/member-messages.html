@@ -1,0 +1,155 @@
+<div class="flex flex-col w-full h-[72vh]">
+
+  <!-- ========================= -->
+  <!-- MESSAGES -->
+  <!-- ========================= -->
+
+  <div class="flex flex-col flex-grow overflow-auto">
+
+    @for (
+      message of messageService.messageThread();
+      track message.id
+    ) {
+
+      <div
+        class="chat"
+        [class.chat-start]="!message.currentUserSender"
+        [class.chat-end]="message.currentUserSender"
+      >
+
+        <div
+          class="chat-image avatar"
+          [class.avatar-online]="
+            presenceService.onlineUsers().includes(
+              message.senderId || message.recipientId
+            )
+          "
+        >
+
+          <div class="w-10 rounded-full">
+
+            <img
+              alt="image of user"
+              [src]="
+                message.senderImageUrl || '/user.png'
+              "
+            />
+
+          </div>
+
+        </div>
+
+
+        <div class="chat-header">
+
+          {{ message.senderDisplayName }}
+
+          <time class="text-xs opacity-50">
+            {{ message.messageSent | date: 'short' }}
+          </time>
+
+        </div>
+
+
+        <div class="chat-bubble">
+          {{ message.content }}
+        </div>
+
+
+        @if (
+          message.currentUserSender &&
+          message.dateRead
+        ) {
+
+          <div class="chat-footer opacity-50">
+            Seen {{ message.dateRead | timeAgo }}
+          </div>
+
+        }
+        @else if (
+          message.currentUserSender &&
+          !message.dateRead
+        ) {
+
+          <div class="chat-footer opacity-50">
+            Not Read
+          </div>
+
+        }
+        @else {
+
+          <div class="chat-footer opacity-50">
+            Delivered
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+
+    <div #messageEndRef></div>
+
+  </div>
+
+
+  <!-- ========================= -->
+  <!-- MESSAGE INPUT -->
+  <!-- ========================= -->
+
+  <div class="flex join w-full">
+
+    <input
+      [(ngModel)]="messageContent"
+      placeholder="Type a message..."
+      class="input w-full"
+      (keydown.enter)="sendMessage()"
+    />
+
+
+    <!-- VIDEO CALL -->
+
+   <!-- VIDEO CALL -->
+
+    @if (accountService.currentUser()?.isVideoCallEnabled) {
+
+      <button
+        type="button"
+        class="btn btn-success join-item"
+        title="Start video call"
+        (click)="startVideoCall()"
+      >
+        📹
+      </button>
+
+    } @else {
+
+      <div class="tooltip tooltip-top" data-tip="VIP Required">
+        <button
+          type="button"
+          class="btn btn-neutral join-item opacity-70"
+          (click)="showVipUpgradeMessage()"
+        >
+          🔒
+        </button>
+      </div>
+
+    }
+
+
+    <!-- SEND -->
+
+    <button
+      type="button"
+      class="btn btn-primary join-item"
+      (click)="sendMessage()"
+    >
+      Send
+    </button>
+
+  </div>
+
+</div>
+
+

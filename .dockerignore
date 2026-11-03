@@ -1,0 +1,32 @@
+# .NET
+bin/
+obj/
+appsettings.Development.json
+*.user
+
+# Angular
+node_modules/
+dist/
+.angular/
+
+# General
+.git/
+.env
+.vs/
+.vscode/
+
+# Ignore the entire secret folder
+secret/
+
+# Ignore documents and presentations anywhere in the project
+**/*.pdf
+**/*.pptx
+**/*.ppt
+**/*.docx
+**/*.doc
+**/*.xlsx
+**/*.txt
+
+# Ignore local SQLite databases
+**/*.db
+**/*.db-*

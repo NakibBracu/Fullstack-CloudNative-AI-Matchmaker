@@ -1,0 +1,46 @@
+<!-- Sidebar Drawer -->
+<div 
+  class="fixed inset-y-0 left-0 z-50 w-64 bg-base-100 text-base-content shadow-xl transform transition-transform duration-300 ease-in-out flex flex-col border-r border-base-300" 
+  [class.-translate-x-full]="!isOpen()" 
+  [class.translate-x-0]="isOpen()"
+>
+  <!-- Header -->
+  <div class="flex items-center justify-between p-4 border-b border-base-300 mt-16 lg:mt-0">
+    <span class="text-lg font-bold tracking-wider">MENU</span>
+    <!-- Replaced custom text colors with standard DaisyUI button classes -->
+    <button (click)="closeSidebar.emit()" class="btn btn-ghost btn-sm btn-square">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Links -->
+  <nav class="flex flex-col p-4 space-y-2 flex-grow">
+    <!-- 
+      Changes made here: 
+      1. hover:bg-base-300 for theme-matched hover state 
+      2. routerLinkActive="bg-primary text-primary-content" for the active menu item 
+    -->
+    <a routerLink="/ai-matches" routerLinkActive="bg-primary text-primary-content" (click)="closeSidebar.emit()" class="px-4 py-3 rounded hover:bg-base-200 transition flex items-center">
+      <i class="fa fa-magic mr-3 w-5 text-center"></i> AI Matchmaking
+    </a>
+    
+    <a routerLink="/member-subscription" routerLinkActive="bg-primary text-primary-content" (click)="closeSidebar.emit()" class="px-4 py-3 rounded hover:bg-base-200 transition text-warning flex items-center">
+      <i class="fa fa-star mr-3 w-5 text-center"></i> VIP Features
+    </a>
+    
+    <a routerLink="/payment-history" routerLinkActive="bg-primary text-primary-content" (click)="closeSidebar.emit()" class="px-4 py-3 rounded hover:bg-base-200 transition flex items-center">
+      <i class="fa fa-credit-card mr-3 w-5 text-center"></i> Payment History
+    </a>
+    
+  </nav>
+</div>
+
+<!-- Backdrop -->
+@if (isOpen()) {
+  <div 
+    (click)="closeSidebar.emit()" 
+    class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 transition-opacity">
+  </div>
+}

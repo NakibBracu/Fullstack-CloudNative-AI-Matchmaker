@@ -1,0 +1,73 @@
+<div class="flex flex-wrap justify-center gap-8 mt-10 p-4">
+  @for (plan of subscriptionPlans; track plan.tier) {
+    <div class="card w-96 bg-base-100 shadow-xl transition-all duration-300 border-2"
+         [class.border-success]="isSubscriptionActive && activeTier === plan.tier"
+         [class.scale-105]="isSubscriptionActive && activeTier === plan.tier"
+         [class.border-base-200]="!(isSubscriptionActive && activeTier === plan.tier)"
+         [class.opacity-60]="isSubscriptionActive && activeTier !== plan.tier">
+      
+      <div class="card-body items-center text-center relative">
+        
+        @if (isSubscriptionActive && activeTier === plan.tier) {
+          <div class="badge badge-success badge-outline absolute top-4 right-4 gap-1 p-3 font-semibold">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+            Current
+          </div>
+        }
+
+        <h2 class="card-title text-2xl mt-4 font-bold">{{ plan.title }}</h2>
+        <p class="text-base-content/70 text-sm mt-1">Unlock premium matchmaking</p>
+        
+        <div class="divider my-2"></div>
+        
+        <div class="text-5xl font-extrabold my-4 text-primary">
+          ৳ {{ plan.price }}
+        </div>
+        
+        <ul class="text-left text-sm text-base-content/80 space-y-3 mb-6 w-full px-4 mt-2">
+          <li class="flex items-center gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+            Unlimited 1-on-1 Video Calls
+          </li>
+          <li class="flex items-center gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+            Priority in Matchmaking AI
+          </li>
+        </ul>
+
+        <div class="card-actions flex-col w-full mt-auto">
+          
+          <!-- Show expiration date above the active button -->
+          @if (isSubscriptionActive && activeTier === plan.tier && expirationDate) {
+            <p class="text-sm font-semibold text-success mb-2 text-center w-full">
+              Expires: {{ expirationDate | date:'mediumDate' }}
+            </p>
+          }
+
+          <button class="btn w-full text-lg tracking-wide shadow-sm" 
+                  [class.btn-primary]="!isSubscriptionActive"
+                  [style]="(isSubscriptionActive && activeTier === plan.tier) ? 'background-color: oklch(var(--su)); color: oklch(var(--suc)); border-color: oklch(var(--su)); opacity: 1;' : ''"
+                  [class.btn-ghost]="isSubscriptionActive && activeTier !== plan.tier"
+                  [class.bg-base-200]="isSubscriptionActive && activeTier !== plan.tier"
+                  (click)="payNow(plan.tier, plan.price)" 
+                  [disabled]="isSubscriptionActive || loadingTier === plan.tier">
+            
+            @if (isSubscriptionActive && activeTier === plan.tier) {
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+              Active Subscription
+            } @else if (isSubscriptionActive) {
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+              Locked
+            } @else if (loadingTier === plan.tier) {
+              <span class="loading loading-spinner"></span> Processing...
+            } @else {
+              Choose Plan
+            }
+            
+          </button>
+        </div>
+
+      </div>
+    </div>
+  }
+</div>

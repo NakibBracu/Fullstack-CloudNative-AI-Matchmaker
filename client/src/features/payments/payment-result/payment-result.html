@@ -1,0 +1,52 @@
+<div class="min-h-[80vh] flex justify-center items-center p-4 bg-base-200 rounded-box">
+  <div class="card w-full max-w-md bg-base-100 shadow-2xl transition-all duration-300 hover:shadow-xl">
+    <div class="card-body items-center text-center px-8 py-10">
+      
+      @if (status === 'success') {
+        <!-- Success Badge -->
+        <div class="avatar placeholder mb-4">
+          <div class="bg-success text-success-content rounded-full w-24 ring ring-success ring-offset-base-100 ring-offset-4 shadow-lg animate-bounce">
+            <i class="fa fa-check text-5xl"></i>
+          </div>
+        </div>
+        <h2 class="card-title text-3xl font-extrabold text-success">Success!</h2>
+        <p class="mt-3 text-base-content/70 font-medium">Your video calling features have been successfully activated.</p>
+      
+      } @else if (status === 'failed') {
+        <!-- Failed Badge -->
+        <div class="avatar placeholder mb-4">
+          <div class="bg-error text-error-content rounded-full w-24 ring ring-error ring-offset-base-100 ring-offset-4 shadow-lg animate-pulse">
+            <i class="fa fa-times text-5xl"></i>
+          </div>
+        </div>
+        <h2 class="card-title text-3xl font-extrabold text-error">Payment Failed</h2>
+        
+        <!-- DaisyUI Alert for the reason -->
+        <div class="alert alert-error shadow-sm mt-4 text-sm text-left">
+          <i class="fa fa-info-circle text-lg"></i>
+          <span><strong>Reason:</strong> {{ reason }}</span>
+        </div>
+      
+      } @else {
+        <!-- Cancelled Badge -->
+        <div class="avatar placeholder mb-4">
+          <div class="bg-warning text-warning-content rounded-full w-24 ring ring-warning ring-offset-base-100 ring-offset-4 shadow-lg">
+            <i class="fa fa-exclamation text-5xl"></i>
+          </div>
+        </div>
+        <h2 class="card-title text-3xl font-extrabold text-warning">Cancelled</h2>
+        <p class="mt-3 text-base-content/70 font-medium">You cancelled the transaction. No charges were made.</p>
+      }
+
+      <div class="divider my-2"></div> 
+
+      <!-- Action Buttons -->
+      <div class="card-actions w-full mt-4">
+        <a routerLink="/members" class="btn btn-neutral btn-block shadow-md">
+          <i class="fa fa-arrow-left mr-2"></i> Return to Home
+        </a>
+      </div>
+      
+    </div>
+  </div>
+</div>

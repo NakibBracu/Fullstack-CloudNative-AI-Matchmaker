@@ -1,0 +1,99 @@
+<div class="flex min-h-[60vh] items-center justify-center px-4">
+  <div class="card bg-base-200 shadow-xl w-full max-w-lg">
+    <div class="card-body text-center">
+
+      @if (loading()) {
+        <span class="loading loading-spinner loading-lg mx-auto"></span>
+
+        <h2 class="card-title justify-center mt-4">
+          Confirming your email...
+        </h2>
+
+        <p>
+          Please wait while we verify your email address.
+        </p>
+      }
+
+      @if (!loading() && success()) {
+        <div class="text-success text-5xl mb-4">
+          ✓
+        </div>
+
+        <h2 class="card-title justify-center text-2xl">
+          Email Confirmed!
+        </h2>
+
+        <p class="mt-2">
+          Your email address has been successfully confirmed.
+        </p>
+
+        <div class="card-actions justify-center mt-6">
+          <button
+            class="btn btn-primary"
+            (click)="goToLogin()">
+            Go to Login
+          </button>
+        </div>
+      }
+
+      @if (!loading() && errorMessage()) {
+        <div class="text-error text-5xl mb-4">
+          ✕
+        </div>
+
+        <h2 class="card-title justify-center text-2xl">
+          Confirmation Not Done Yet!
+        </h2>
+
+        <p class="mt-2">
+          {{ errorMessage() }}
+        </p>
+
+        <!-- Resend confirmation email -->
+        <div class="mt-6">
+
+          @if (resendMessage()) {
+            <div class="alert alert-info mb-4 text-sm">
+              {{ resendMessage() }}
+            </div>
+          }
+
+          @if (resendCooldown() > 0) {
+            <button
+              type="button"
+              class="btn btn-outline"
+              disabled>
+              Resend email in {{ resendCooldownText }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [disabled]="resendLoading()"
+              (click)="resendConfirmationEmail()">
+
+              @if (resendLoading()) {
+                <span class="loading loading-spinner loading-sm"></span>
+                Sending...
+              } @else {
+                Resend confirmation email
+              }
+
+            </button>
+          }
+
+        </div>
+
+        <div class="card-actions justify-center mt-4">
+          <button
+            class="btn btn-primary"
+            (click)="goToLogin()">
+            Go to Login
+          </button>
+        </div>
+      }
+
+    </div>
+  </div>
+</div>
+

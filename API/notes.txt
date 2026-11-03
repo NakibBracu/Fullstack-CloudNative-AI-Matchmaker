@@ -1,0 +1,27 @@
+﻿builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource => resource
+        .AddService(
+            serviceName: "MatchMaking.API",
+            serviceVersion: "1.0.0"))
+
+    // Traces
+    .WithTracing(tracing => tracing
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddConsoleExporter())
+
+    // Metrics
+    .WithMetrics(metrics => metrics
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddConsoleExporter())
+
+    // Logs
+    .WithLogging(logging => logging
+        .AddConsoleExporter());
+
+
+
+        for console only
+
+        Make sure run docker compose up from observability folder to make every logs visualized and worked!

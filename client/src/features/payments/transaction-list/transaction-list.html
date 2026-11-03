@@ -1,0 +1,179 @@
+@if (paginatedTransactions(); as paginatedResult) {
+  <div class="flex flex-col w-full gap-4">
+    <!-- Controls Top Bar -->
+    <div class="flex flex-wrap justify-between items-center gap-4 bg-base-200 p-4 rounded-xl">
+      <div class="flex flex-wrap gap-3 items-center">
+        <!-- Automatic Search Input -->
+        <input
+          type="text"
+          class="input input-bordered input-sm w-56 font-mono text-xs"
+          placeholder="Search Tx ID..."
+          [(ngModel)]="transactionParams.tranId"
+          (ngModelChange)="onSearchChange($event)"
+        />
+        <!-- Status Filter -->
+        <!-- Status Filter -->
+        <select
+          class="select select-bordered select-sm w-40"
+          [(ngModel)]="transactionParams.status"
+          (change)="applyFilters()"
+        >
+          <option [ngValue]="undefined">All Statuses</option>
+          @for (status of statusOptions; track status) {
+            <!-- FIX: Use [ngValue] here to match the first option's binding type -->
+            <option [ngValue]="status">{{ status }}</option>
+          }
+        </select>
+
+        <!-- Sort Filter -->
+        <select
+          class="select select-bordered select-sm w-48"
+          [(ngModel)]="transactionParams.orderBy"
+          (change)="applyFilters()"
+        >
+          @for (sort of sortOptions; track sort.value) {
+            <option [value]="sort.value">{{ sort.display }}</option>
+          }
+        </select>
+
+        <button (click)="resetFilters()" class="btn btn-neutral btn-sm">Reset</button>
+
+        <div class="text-sm bg-base-100 py-1 px-3 border border-base-300 rounded-lg text-primary">
+          {{ displayMessage }}
+        </div>
+      </div>
+
+      <!-- Paginator Component -->
+      @if (paginatedResult.metadata; as metadata) {
+        <app-paginator
+          [pageNumber]="metadata.currentPage"
+          [totalCount]="metadata.totalCount"
+          [totalPages]="metadata.totalPages"
+          [pageSize]="metadata.pageSize"
+          (pageChange)="onPageChange($event)"
+        />
+      }
+    </div>
+
+    <!-- Data Table -->
+    @if (paginatedResult.items; as transactions) {
+      <div class="overflow-x-auto bg-base-100 rounded-xl border border-base-300">
+        <table class="table table-zebra w-full">
+          <thead>
+            <tr class="bg-base-200">
+              <th>Transaction ID</th>
+              <th>Tier</th>
+              <th>Amount</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tx of transactions; track tx.id) {
+              <tr>
+                <td class="font-mono text-sm">{{ tx.tranId }}</td>
+                <td class="capitalize">{{ tx.subscriptionTier }}</td>
+                <td class="font-semibold">{{ tx.amount | currency: tx.currency }}</td>
+                <td>{{ tx.createdAt | date: 'mediumDate' }}</td>
+                <td>
+                  <div
+                    class="badge"
+                    [class.badge-success]="tx.status === 'SUCCESS'"
+                    [class.badge-error]="tx.status === 'FAILED'"
+                    [class.badge-warning]="tx.status === 'PENDING'"
+                  >
+                    {{ tx.status }}
+                  </div>
+                </td>
+                <td>
+                  <!-- Refund Action Logic -->
+                  @if (tx.isRefundable) {
+                    <button (click)="requestRefund(tx)" class="btn btn-xs btn-outline btn-error">
+                      Request Refund
+                    </button>
+                  } @else if (tx.hasPendingRefund) {
+                    <span class="text-xs text-warning font-semibold">Refund Pending</span>
+                  } @else if (tx.refundStatus) {
+                    <span class="text-xs text-neutral">Refund: {{ tx.refundStatus }}</span>
+                  } @else {
+                    <span class="text-xs text-base-content/50">-</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <!-- Empty State -->
+        @if (transactions.length === 0) {
+          <div class="text-center p-8 text-base-content/70">
+            No transactions found matching your criteria.
+          </div>
+        }
+      </div>
+    }
+  </div>
+}
+
+<!-- Custom Refund Modal -->
+@if (isRefundModalOpen) {
+  <dialog class="modal" [class.modal-open]="isRefundModalOpen">
+    <div class="modal-box bg-base-100 text-base-content">
+      <h3 class="font-bold text-lg mb-2">Request a Refund</h3>
+
+      <p class="text-sm text-base-content/80 mb-4">
+        Please provide a reason for refunding transaction
+        <span class="font-mono font-semibold text-base-content">{{
+          selectedTxForRefund?.tranId
+        }}</span
+        >.
+      </p>
+
+      <!-- Reason Input -->
+      <div class="form-control w-full">
+        <textarea
+          class="textarea textarea-bordered w-full h-24 focus:textarea-primary"
+          placeholder="Enter reason (Minimum 10 characters)"
+          [(ngModel)]="refundReason"
+        >
+        </textarea>
+
+        <!-- Validation Hint (Safe Navigation Applied) -->
+        <label class="label pb-0">
+          @if ((refundReason.trim().length || 0) > 0 && (refundReason.trim().length || 0) < 10) {
+            <span class="label-text-alt text-error font-medium"
+              >Minimum 10 characters required</span
+            >
+          } @else {
+            <span class="label-text-alt text-base-content/50">Minimum 10 characters</span>
+          }
+        </label>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="modal-action mt-6">
+        <button class="btn btn-ghost" (click)="closeRefundModal()" [disabled]="isSubmittingRefund">
+          Cancel
+        </button>
+        <!-- Submit Button (Safe Navigation Applied) -->
+        <button
+          class="btn btn-primary"
+          (click)="submitRefund()"
+          [disabled]="(refundReason.trim().length || 0) < 10 || isSubmittingRefund"
+        >
+          @if (isSubmittingRefund) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          Submit Request
+        </button>
+      </div>
+    </div>
+
+    <!-- Click outside to close using standard logical AND -->
+    <div
+      class="modal-backdrop bg-neutral/40"
+      (click)="!isSubmittingRefund && closeRefundModal()"
+    ></div>
+  </dialog>
+}

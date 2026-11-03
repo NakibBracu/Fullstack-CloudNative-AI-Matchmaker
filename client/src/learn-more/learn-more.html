@@ -1,0 +1,373 @@
+<div class="min-h-screen bg-base-200">
+  <!-- Hero Section -->
+  <section class="hero min-h-[65vh] px-6 py-16">
+    <div class="hero-content flex-col lg:flex-row-reverse gap-12 max-w-6xl">
+      <!-- Illustration -->
+      <div class="relative">
+        <div
+          class="w-72 h-72 lg:w-96 lg:h-96 rounded-full bg-primary/10 flex items-center justify-center"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            class="w-48 h-48 lg:w-64 lg:h-64 text-primary"
+          >
+            <path
+              d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28
+              2 8.5 2 5.42 4.42 3 7.5 3c1.74 0
+              3.41.81 4.5 2.09C13.09 3.81
+              14.76 3 16.5 3 19.58 3 22 5.42
+              22 8.5c0 3.78-3.4 6.86-8.55
+              11.54L12 21.35z"
+            />
+          </svg>
+        </div>
+
+        <div class="badge badge-secondary absolute bottom-6 right-0 p-4">
+          <span class="text-sm">Meaningful Connections</span>
+        </div>
+      </div>
+
+      <!-- Hero Content -->
+      <div class="max-w-xl text-center lg:text-left">
+        <div class="badge badge-primary badge-outline mb-4">Marriage-Focused Platform</div>
+
+        <h1 class="text-4xl lg:text-6xl font-bold leading-tight">
+          Find Someone
+          <span class="text-primary"> Worth Building</span>
+          A Future With.
+        </h1>
+
+        <p class="py-6 text-lg text-base-content/70">
+          Our platform is designed for people who are serious about marriage. Discover profiles,
+          explore shared values, and connect with someone who may become your life partner.
+        </p>
+
+        <div class="flex flex-wrap gap-3 justify-center lg:justify-start">
+          @if (!accountService.currentUser()) {
+            <!-- Only show this block if the user is NOT logged in -->
+            @if (!registerMode()) {
+              <a (click)="showRegister(true)" class="btn btn-primary btn-lg">
+                Create Your Profile
+              </a>
+            } @else {
+              <div class="text-2xl w-full text-center flex justify-center">
+                <app-register (cancelRegister)="showRegister($event)" class="w-full"></app-register>
+              </div>
+            }
+          }
+
+          <a routerLink="/" class="btn btn-outline btn-lg"> Back to Home </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why Choose Us -->
+  <section class="py-20 px-6 bg-base-100">
+    <div class="text-center max-w-2xl mx-auto mb-12">
+      <h2 class="text-4xl font-bold">Built for Serious Intentions</h2>
+
+      <p class="mt-4 text-base-content/60">
+        A platform designed to help people discover meaningful marriage opportunities.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+      <!-- Feature 1 -->
+      <div class="card bg-base-200 shadow-sm">
+        <div class="card-body items-center text-center">
+          <div
+            class="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="w-8 h-8"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 12.75 11.25 15 15 9.75
+                    M21 12c0 1.268-.63 2.39-1.593
+                    3.068a3.745 3.745 0 0 1-1.07
+                    3.03c-1.05.35-2.13.65-3.337
+                    .902A12.06 12.06 0 0 1
+                    12 21c-1.672 0-3.27-.34-4.72-.956
+                    a12.06 12.06 0 0 1-3.337-.902
+                    3.745 3.745 0 0 1-1.07-3.03
+                    A3.75 3.75 0 0 1 1.28 12
+                    a3.75 3.75 0 0 1 1.593-3.068
+                    3.745 3.745 0 0 1 1.07-3.03
+                    12.06 12.06 0 0 1 3.337-.902
+                    A12.06 12.06 0 0 1 12 3
+                    c1.672 0 3.27.34 4.72.956
+                    a12.06 12.06 0 0 1 3.337.902
+                    3.745 3.745 0 0 1 1.07 3.03
+                    A3.75 3.75 0 0 1 21 12Z"
+              />
+            </svg>
+          </div>
+
+          <h3 class="card-title mt-4">Genuine Profiles</h3>
+
+          <p class="text-base-content/60">
+            Discover people through their personal details, interests, and marriage intentions.
+          </p>
+        </div>
+      </div>
+
+      <!-- Feature 2 -->
+      <div class="card bg-base-200 shadow-sm">
+        <div class="card-body items-center text-center">
+          <div
+            class="w-16 h-16 rounded-full bg-secondary/10 flex items-center justify-center text-secondary"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="w-8 h-8"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M15 19.128a9.38 9.38 0 0 0
+                    2.625.372 9.337 9.337 0 0 0
+                    4.125-.952 4.125 4.125 0 0 0
+                    -7.75-2.375M15 19.128v-.003
+                    c0-1.113-.285-2.16-.786-3.07
+                    M15 19.128v.106A12.318
+                    12.318 0 0 1 8.624 21
+                    c-2.331 0-4.512-.645-6.374-1.766
+                    l-.001-.109a6.375 6.375 0 0 1
+                    11.964-3.07"
+              />
+            </svg>
+          </div>
+
+          <h3 class="card-title mt-4">Meaningful Matches</h3>
+
+          <p class="text-base-content/60">
+            Explore profiles and discover people who share your values and life goals.
+          </p>
+        </div>
+      </div>
+
+      <!-- Feature 3 -->
+      <div class="card bg-base-200 shadow-sm">
+        <div class="card-body items-center text-center">
+          <div
+            class="w-16 h-16 rounded-full bg-accent/10 flex items-center justify-center text-accent"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="w-8 h-8"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M16.5 10.5V6.75a4.5 4.5 0 0 0-9 0v3.75
+                    m-.75 11.25h10.5a2.25 2.25 0 0 0
+                    2.25-2.25v-6.75a2.25 2.25 0 0 0
+                    -2.25-2.25H6.75a2.25 2.25 0 0 0
+                    -2.25 2.25v6.75a2.25 2.25 0 0 0
+                    2.25 2.25Z"
+              />
+            </svg>
+          </div>
+
+          <h3 class="card-title mt-4">Subscription-Based Chat</h3>
+
+          <p class="text-base-content/60">
+            Communication is available after purchasing a subscription plan.
+          </p>
+        </div>
+      </div>
+
+      <!-- Feature 4 -->
+      <div class="card bg-base-200 shadow-sm">
+        <div class="card-body items-center text-center">
+          <div class="w-16 h-16 rounded-full bg-info/10 flex items-center justify-center text-info">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="w-8 h-8"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 12.75 11.25 15 15 9.75
+                    M21 12c0 1.268-.63 2.39-1.593
+                    3.068a3.745 3.745 0 0 1-1.07
+                    3.03c-1.05.35-2.13.65-3.337
+                    .902A12.06 12.06 0 0 1
+                    12 21c-1.672 0-3.27-.34-4.72-.956
+                    a12.06 12.06 0 0 1-3.337-.902
+                    3.745 3.745 0 0 1-1.07-3.03
+                    A3.75 3.75 0 0 1 1.28 12
+                    a3.75 3.75 0 0 1 1.593-3.068
+                    3.745 3.745 0 0 1 1.07-3.03
+                    12.06 12.06 0 0 1 3.337-.902
+                    A12.06 12.06 0 0 1 12 3
+                    c1.672 0 3.27.34 4.72.956
+                    a12.06 12.06 0 0 1 3.337.902
+                    3.745 3.745 0 0 1 1.07 3.03
+                    A3.75 3.75 0 0 1 21 12Z"
+              />
+            </svg>
+          </div>
+
+          <h3 class="card-title mt-4">Respectful Connections</h3>
+
+          <p class="text-base-content/60">
+            Take time to learn about each other through thoughtful conversations.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="py-20 px-6">
+    <div class="text-center mb-12">
+      <h2 class="text-4xl font-bold">How It Works</h2>
+
+      <p class="mt-4 text-base-content/60">Begin your journey toward finding a life partner.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto">
+      <!-- Step 1 -->
+      <div class="text-center">
+        <div
+          class="w-16 h-16 mx-auto rounded-full bg-primary text-primary-content flex items-center justify-center text-2xl font-bold"
+        >
+          1
+        </div>
+
+        <h3 class="text-xl font-bold mt-5">Create Your Profile</h3>
+
+        <p class="mt-3 text-base-content/60">
+          Share your details, interests, and what you are looking for in a life partner.
+        </p>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="text-center">
+        <div
+          class="w-16 h-16 mx-auto rounded-full bg-primary text-primary-content flex items-center justify-center text-2xl font-bold"
+        >
+          2
+        </div>
+
+        <h3 class="text-xl font-bold mt-5">Discover Matches</h3>
+
+        <p class="mt-3 text-base-content/60">
+          Browse profiles and find people who may share your values and goals.
+        </p>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="text-center">
+        <div
+          class="w-16 h-16 mx-auto rounded-full bg-primary text-primary-content flex items-center justify-center text-2xl font-bold"
+        >
+          3
+        </div>
+
+        <h3 class="text-xl font-bold mt-5">Choose a Subscription</h3>
+
+        <p class="mt-3 text-base-content/60">
+          Select a suitable subscription plan to unlock communication features.
+        </p>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="text-center">
+        <div
+          class="w-16 h-16 mx-auto rounded-full bg-primary text-primary-content flex items-center justify-center text-2xl font-bold"
+        >
+          4
+        </div>
+
+        <h3 class="text-xl font-bold mt-5">Start Conversations</h3>
+
+        <p class="mt-3 text-base-content/60">
+          Get to know your matches through respectful and meaningful conversations.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Subscription Section -->
+  <section class="py-20 px-6 bg-base-100">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+      <div>
+        <div class="badge badge-secondary mb-4">Premium Communication</div>
+
+        <h2 class="text-4xl font-bold">Connect When You're Ready</h2>
+
+        <p class="mt-5 text-base-content/70">
+          Our subscription model is designed to make communication a deliberate step in your
+          matchmaking journey.
+        </p>
+
+        <p class="mt-4 text-base-content/70">
+          Browse potential matches first. When you are ready to start conversations, choose a plan
+          that suits your needs.
+        </p>
+        @if (accountService.currentUser()) {
+          <p class="mt-4 text-base-content/70">
+            You are currently logged in. To view subscription plans, please click the button below.
+          </p>
+          <a routerLink="/member-subscription" class="btn btn-primary mt-6">
+            View Subscription Plans
+          </a>
+        }
+      </div>
+
+      <div class="card bg-base-200 shadow-xl">
+        <div class="card-body">
+          <h3 class="card-title text-2xl">Subscription Benefits</h3>
+
+          <ul class="mt-4 space-y-4">
+            <li class="flex gap-3 items-start">
+              <span class="text-success">✓</span>
+              <span>Access communication features according to your plan.</span>
+            </li>
+
+            <li class="flex gap-3 items-start">
+              <span class="text-success">✓</span>
+              <span>Discover profiles before deciding to subscribe.</span>
+            </li>
+
+            <li class="flex gap-3 items-start">
+              <span class="text-success">✓</span>
+              <span>Take your time to build meaningful connections.</span>
+            </li>
+
+            <li class="flex gap-3 items-start">
+              <span class="text-success">✓</span>
+              <span>Choose a subscription that matches your needs.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+</div>

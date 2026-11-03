@@ -1,0 +1,195 @@
+<div class="flex flex-col gap-6 w-full pb-8">
+  <!-- 1. KPI Stat Cards -->
+  @if (dashboardStats(); as stats) {
+    <div class="stats shadow w-full bg-base-100 border border-base-200">
+      <div class="stat">
+        <div class="stat-figure text-primary">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            class="inline-block w-8 h-8 stroke-current"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+            ></path>
+          </svg>
+        </div>
+        <div class="stat-title">Total Users</div>
+        <div class="stat-value text-primary">{{ stats.totalUsers }}</div>
+        <div class="stat-desc">Registered on platform</div>
+      </div>
+
+     <div class="stat">
+        <div class="stat-figure mt-2">
+          <!-- Modern SaaS "Live" Pulsing Dot -->
+          <span class="relative flex h-6 w-6">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-60"></span>
+            <span class="relative inline-flex rounded-full h-6 w-6 bg-success border-2 border-base-100"></span>
+          </span>
+        </div>
+        <div class="stat-title">Current Traffic</div>
+        <div class="stat-value text-secondary">{{ stats.onlineUsers }}</div>
+        <div class="stat-desc">{{ stats.offlineUsers }} users offline</div>
+      </div>
+
+      <div class="stat">
+        <div class="stat-figure text-accent">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            class="inline-block w-8 h-8 stroke-current"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
+            ></path>
+          </svg>
+        </div>
+
+        <div class="stat-title flex flex-col gap-2 w-full pb-2">
+          <span>Revenue</span>
+          <div class="flex flex-col gap-1 mt-1">
+            <label class="flex items-center gap-2 text-xs text-base-content/70">
+              <span class="w-8">Start:</span>
+              <input
+                type="date"
+                class="input input-xs input-bordered flex-1 bg-base-200"
+                [value]="startDate()"
+                (change)="onDateChange('start', $event)"
+              />
+            </label>
+            <label class="flex items-center gap-2 text-xs text-base-content/70">
+              <span class="w-8">End:</span>
+              <input
+                type="date"
+                class="input input-xs input-bordered flex-1 bg-base-200"
+                [value]="endDate()"
+                (change)="onDateChange('end', $event)"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div class="stat-value text-accent">{{ stats.monthlyRevenue | currency: 'BDT' }}</div>
+        <div class="stat-desc">From WebRTC Video Calls</div>
+      </div>
+    </div>
+  }
+
+  <!-- 2. Controls Toolbar -->
+  <div
+    class="flex flex-col sm:flex-row justify-between items-center gap-4 bg-base-200 p-4 rounded-box shadow-sm"
+  >
+    <div class="relative w-full max-w-md">
+      <input
+        type="text"
+        placeholder="Search by email or name..."
+        class="input input-bordered w-full pr-10"
+        [value]="searchTerm()"
+        (input)="onSearchInput($event)"
+      />
+
+      @if (searchTerm()) {
+        <button
+          class="absolute right-3 top-3.5 text-base-content/50 hover:text-base-content"
+          (click)="onSearchInput({ target: { value: '' } })"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+      }
+    </div>
+
+    <select class="select select-bordered w-full sm:w-auto" (change)="onSort($event)">
+      <option value="id">Sort by Date Joined</option>
+      <option value="revenue">Sort by Highest Revenue</option>
+    </select>
+  </div>
+
+  <!-- 3. Table Card -->
+  <div class="card bg-base-100 shadow-xl border border-base-200">
+    <div class="card-body p-0">
+      <div class="overflow-x-auto w-full">
+        <table class="table table-zebra table-md w-full">
+          <!-- head -->
+          <thead class="bg-base-200 text-base-content uppercase text-xs">
+            <tr>
+              <th>User Identity</th>
+              <th>Member Since</th>
+              <th class="text-center">Media</th>
+              <th class="text-center">Engagement (S/R)</th>
+              <th class="text-right">Video Revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of summaryData(); track user.userId) {
+              <tr class="hover">
+                <td>
+                  <div class="flex items-center gap-3">
+                    <div>
+                      <div class="font-bold text-base">{{ user.displayName }}</div>
+                      <div class="text-xs opacity-60">{{ user.email }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="badge badge-ghost badge-sm">
+                    {{
+                      user.memberSince ? (user.memberSince | date: 'mediumDate') : 'System Admin'
+                    }}
+                  </span>
+                </td>
+                <td class="text-center">
+                  <div class="flex flex-col text-xs">
+                    <span>{{ user.totalPhotos }} Photos</span>
+                  </div>
+                </td>
+                <td class="text-center">
+                  <div class="flex gap-2 justify-center text-xs">
+                    <span class="tooltip" data-tip="Messages Sent/Received"
+                      >✉️ {{ user.messagesSent }}/{{ user.messagesReceived }}</span
+                    >
+                    <span class="tooltip" data-tip="Likes Given/Received"
+                      >❤️ {{ user.likesGiven }}/{{ user.likesReceived }}</span
+                    >
+                  </div>
+                </td>
+                <td class="text-right font-semibold text-success">
+                  {{ user.videoCallRevenue > 0 ? (user.videoCallRevenue | currency: 'BDT') : '-' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Pagination -->
+  @if (nextCursor()) {
+    <div class="flex justify-center mt-4">
+      <button class="btn btn-outline btn-primary wide rounded-full" (click)="loadMore()">
+        Load Next Page
+      </button>
+    </div>
+  }
+</div>

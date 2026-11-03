@@ -1,0 +1,23 @@
+**/.vs
+**/bin
+**/obj
+**/*.user
+**/Logs/*
+**/.idea
+appsettings.json
+appsettings.Development.json
+
+# Hangfire
+**/hangfire.db
+**/hangfire.db-shm
+**/hangfire.db-wal
+#secret folder
+**/secret
+#snapshots folder
+**/DbSnapshots
+
+# Environment Variables
+.env
+
+#exclude zip
+*.zip

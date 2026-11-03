@@ -1,0 +1,84 @@
+<div class="flex justify-center items-center min-h-[70vh]">
+  <div class="card w-96 bg-base-100 shadow-xl border border-base-200">
+    <div class="card-body">
+      <h2 class="card-title justify-center text-primary mb-2">Enable MFA</h2>
+
+      <!-- Error Alert -->
+      @if (errorMessage) {
+        <div class="alert alert-error shadow-sm p-3 mb-4 text-sm">
+          <span>{{ errorMessage }}</span>
+        </div>
+      }
+
+      <!-- Step 1: Phone Number Input -->
+      @if (step === 1) {
+        <div>
+          <p class="text-sm text-base-content/70 mb-4 text-center">
+            Enter your mobile number to receive verification codes for future logins.
+          </p>
+          <div class="form-control w-full">
+            <label class="label"><span class="label-text font-medium">Mobile Number</span></label>
+            <input
+              type="tel"
+              [(ngModel)]="phoneNumber"
+              placeholder="+1234567890"
+              class="input input-bordered w-full"
+            />
+          </div>
+          <div class="card-actions mt-6">
+            <button
+              class="btn btn-primary w-full"
+              (click)="requestOtp()"
+              [disabled]="isLoading || !phoneNumber"
+            >
+              @if (isLoading) {
+                <span class="loading loading-spinner"></span>
+              }
+              Send Verification Code
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- Step 2: OTP Input -->
+      @else if (step === 2) {
+        <div>
+          <p class="text-sm text-base-content/70 mb-4 text-center">
+            Enter the 6-digit code sent to <span class="font-bold">{{ phoneNumber }}</span
+            >.
+          </p>
+          <div class="form-control w-full">
+            <label class="label"
+              ><span class="label-text font-medium">Verification Code</span></label
+            >
+            <input
+              type="text"
+              [(ngModel)]="otpCode"
+              placeholder="123456"
+              class="input input-bordered w-full text-center tracking-widest text-lg font-mono"
+            />
+          </div>
+          <div class="card-actions mt-6">
+            <button
+              class="btn btn-primary w-full"
+              (click)="verifyOtp()"
+              [disabled]="isLoading || !otpCode"
+            >
+              @if (isLoading) {
+                <span class="loading loading-spinner"></span>
+              }
+              Verify & Enable
+            </button>
+            <button
+              class="btn btn-ghost w-full btn-sm mt-2"
+              (click)="step = 1"
+              [disabled]="isLoading"
+            >
+              Use a different number
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

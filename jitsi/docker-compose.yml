@@ -1,0 +1,177 @@
+services:
+
+  # =========================================================
+  # JITSI WEB
+  # =========================================================
+
+  web:
+    image: ${JITSI_IMAGE_REPO}/web:${JITSI_IMAGE_VERSION}
+
+    restart: unless-stopped
+
+    read_only: true
+
+    tmpfs:
+      - /run:size=16M,mode=1750,exec
+      - /tmp:size=16M,mode=1777,noexec
+
+    ports:
+      - "${HTTP_PORT}:8000"
+      - "${HTTPS_PORT}:8443"
+
+    env_file:
+      - .env
+
+    volumes:
+      - web-config:/config
+      - web-storage:/storage
+      - transcripts:/usr/share/jitsi-meet/transcripts:ro
+      - web-load-test:/usr/share/jitsi-meet/load-test
+
+       # Trusted local HTTPS certificate
+      - ../client/ssl/localhost-key.pem:/config/keys/cert.key:ro
+      - ../client/ssl/localhost.pem:/config/keys/cert.crt:ro
+
+
+    depends_on:
+      - jvb
+
+    networks:
+      - meet.jitsi
+
+
+  # =========================================================
+  # PROSODY - XMPP SERVER
+  # =========================================================
+
+  prosody:
+    image: ${JITSI_IMAGE_REPO}/prosody:${JITSI_IMAGE_VERSION}
+
+    restart: unless-stopped
+
+    read_only: true
+
+    tmpfs:
+      - /run:size=16M,mode=1750,exec
+      - /tmp:size=16M,mode=1777,noexec
+
+    expose:
+      - "5222"
+      - "5269"
+      - "5347"
+      - "5280"
+
+    env_file:
+      - .env
+
+    volumes:
+      - prosody-config:/config
+      - prosody-plugins:/prosody-plugins-custom
+      - prosody-storage:/var/lib/prosody
+
+    networks:
+      meet.jitsi:
+        aliases:
+          - xmpp.meet.jitsi
+
+
+  # =========================================================
+  # JICOFO - CONFERENCE FOCUS
+  # =========================================================
+
+  jicofo:
+    image: ${JITSI_IMAGE_REPO}/jicofo:${JITSI_IMAGE_VERSION}
+
+    restart: unless-stopped
+
+    read_only: true
+
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=16M,mode=1777,noexec
+
+    ports:
+      - "127.0.0.1:8888:8888"
+
+    env_file:
+      - .env
+
+    volumes:
+      - jicofo-config:/config
+
+    depends_on:
+      - prosody
+
+    networks:
+      - meet.jitsi
+
+
+  # =========================================================
+  # JVB - JITSI VIDEOBRIDGE
+  # =========================================================
+
+  jvb:
+    image: ${JITSI_IMAGE_REPO}/jvb:${JITSI_IMAGE_VERSION}
+
+    restart: unless-stopped
+
+    read_only: true
+
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=32M,mode=1777,noexec
+
+    ports:
+      - "${JVB_PORT}:${JVB_PORT}/udp"
+      - "127.0.0.1:8080:8080"
+
+    env_file:
+      - .env
+
+    volumes:
+      - jvb-config:/config
+
+    depends_on:
+      - prosody
+
+    networks:
+      - meet.jitsi
+
+
+# ===========================================================
+# PERSISTENT DOCKER VOLUMES
+# ===========================================================
+
+volumes:
+
+  web-config:
+  web-storage:
+  web-load-test:
+
+  transcripts:
+
+  prosody-config:
+  prosody-plugins:
+  prosody-storage:
+
+  jicofo-config:
+
+  jvb-config:
+
+
+# ===========================================================
+# JITSI INTERNAL NETWORK
+# ===========================================================
+
+# networks:
+
+#   meet.jitsi:
+#     driver: bridge
+
+# ===========================================================
+# JITSI INTERNAL NETWORK (Bridged to Root App Network)
+# ===========================================================
+
+networks:
+  meet.jitsi:
+    name: matchmaking-net

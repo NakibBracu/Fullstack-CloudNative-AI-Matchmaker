@@ -1,0 +1,83 @@
+<div class="flex justify-center items-center min-h-[70vh] px-4">
+  <div class="card w-full max-w-md bg-base-100 shadow-xl border border-base-200">
+    <div class="card-body">
+      <h2 class="card-title text-2xl font-bold justify-center mb-2">Two-Factor Authentication</h2>
+      <p class="text-center text-base-content/70 mb-6">
+        Please enter the 6-digit code sent to your device.
+      </p>
+
+      <!-- Global Error Alert from Component -->
+      @if (error) {
+        <div class="alert alert-error mb-4 rounded-lg text-sm">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="stroke-current shrink-0 h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+          <span>{{ error }}</span>
+        </div>
+      }
+
+      <!-- Reactive Form binding to the component's 'form' property -->
+      <form [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="form-control w-full mb-4">
+          <label class="label">
+            <span class="label-text font-semibold">Security Code</span>
+          </label>
+
+          <input
+            type="text"
+            formControlName="otpCode"
+            placeholder="------"
+            class="input input-bordered w-full text-center text-2xl tracking-[0.5em] placeholder:text-base-content/25 placeholder:font-normal focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            maxlength="6"
+            autocomplete="one-time-code"
+            inputmode="numeric"
+          />
+
+          <!-- Validation Errors -->
+          @if (form.get('otpCode')?.touched && form.get('otpCode')?.invalid) {
+            <label class="label">
+              @if (form.get('otpCode')?.hasError('required')) {
+                <span class="label-text-alt text-error">Code is required</span>
+              }
+              @if (
+                form.get('otpCode')?.hasError('minlength') ||
+                form.get('otpCode')?.hasError('maxlength')
+              ) {
+                <span class="label-text-alt text-error">Code must be exactly 6 digits</span>
+              }
+            </label>
+          }
+        </div>
+
+        <div class="form-control mt-6">
+          <button
+            type="submit"
+            class="btn btn-primary w-full"
+            [disabled]="form.invalid || isLoading"
+          >
+            @if (isLoading) {
+              <span class="mr-2 loading loading-spinner"></span>
+            }
+            Verify & Login
+          </button>
+        </div>
+      </form>
+
+      <div class="text-center mt-6">
+        <a routerLink="/" class="link link-hover text-sm text-base-content/70"
+          >Cancel and go back</a
+        >
+      </div>
+    </div>
+  </div>
+</div>

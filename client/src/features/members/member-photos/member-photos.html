@@ -1,0 +1,52 @@
+@if (!memberService.editMode()) {
+  @if (photos(); as photos) {
+    @if (photos.length > 0) {
+      <div class="grid grid-cols-4 auto-rows-min gap-3 p-5 h-[65vh] overflow-auto">
+        @for (photo of photos; track photo.id) {
+          <div class="relative">
+            <img
+              src="{{ photo.url }}"
+              alt="photo of member"
+              class="w-full rounded-lg"
+              [class.opacity-50]="photo.isApproved === false"
+              [class.grayscale]="photo.isApproved === false"
+            />
+            @if (accountService.currentUser()?.id === memberService.member()?.id) {
+              <app-star-button
+                [disabled]="
+                  photo.isApproved === false || photo.url === memberService.member()?.imageUrl
+                "
+                [selected]="photo.url === memberService.member()?.imageUrl"
+                (clickEvent)="setMainPhoto(photo)"
+                class="absolute top-1 right-1"
+              />
+              <app-delete-button
+                [disabled]="photo.url === memberService.member()?.imageUrl"
+                (click)="deletePhoto(photo.id)"
+                class="absolute top-1 left-1"
+              />
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="text-gray-500">No photos available.</p>
+    }
+  }
+} @else {
+  <!-- Add the limit check here -->
+  @if (photos().length >= 3) {
+    <div
+      class="flex flex-col items-center justify-center p-10 border-2 border-dashed border-red-300 rounded-lg bg-red-50"
+    >
+      <p class="text-lg text-red-600 font-semibold mb-4">Maximum Photo Limit Reached</p>
+      <p class="text-gray-600 mb-6">
+        You can only upload up to 3 photos. Please delete an existing photo to upload a new one.
+      </p>
+      <button (click)="memberService.editMode.set(false)" class="btn btn-outline">Go Back</button>
+    </div>
+  } @else {
+    <!-- Show upload component if they have less than 3 photos -->
+    <app-image-upload (uploadFile)="onUploadImage($event)" [loading]="loading()" />
+  }
+}

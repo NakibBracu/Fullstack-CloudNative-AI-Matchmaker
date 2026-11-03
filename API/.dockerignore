@@ -1,0 +1,19 @@
+# Development binaries
+bin/
+obj/
+
+# Local databases (these will be mapped to a volume later)
+*.db
+*.db-shm
+*.db-wal
+*.bin
+
+# User-specific and editor files
+*.user
+*.suo
+.vscode/
+.vs/
+
+# Local configuration and notes
+notes.txt
+appsettings.Development.json

@@ -1,0 +1,72 @@
+<div class="min-h-screen flex flex-col">
+  <app-nav (toggleSidebar)="isSidebarOpen.set(!isSidebarOpen())" />
+  <app-sidebar [isOpen]="isSidebarOpen()" (closeSidebar)="isSidebarOpen.set(false)" />
+
+  <div
+    class="flex-grow"
+    [class.mt-24]="router.url !== '/'"
+    [class.container]="router.url !== '/'"
+    [class.mx-auto]="router.url !== '/'"
+  >
+    <router-outlet />
+
+    <!-- 1. INCOMING VIDEO CALL (RINGING FOR RECIPIENT) -->
+    @if (presenceService.incomingVideoCall(); as call) {
+      <div class="fixed inset-0 z-[200] flex items-center justify-center bg-black/80">
+        <div class="card w-96 bg-base-100 shadow-2xl">
+          <div class="card-body text-center">
+            <div class="text-5xl mb-4 animate-pulse">📹</div>
+            <h2 class="card-title justify-center">Incoming video call</h2>
+            <p class="text-base-content/70">{{ call.callerDisplayName }} is calling you</p>
+            <div class="card-actions justify-center mt-6 gap-3">
+              <button type="button" class="btn btn-error" (click)="rejectCall(call)">Reject</button>
+              <button type="button" class="btn btn-success" (click)="acceptCall(call)">Accept</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- 2. ACTIVE VIDEO CALL (JITSI ROOM) -->
+    @if (videoCallService.activeCall(); as call) {
+      <div class="fixed inset-0 z-[300] bg-black">
+        
+        <!-- CALLING OVERLAY (Masks the empty room until recipient connects) -->
+        @if (presenceService.outboundVideoCall()) {
+          <div class="absolute inset-0 z-[320] flex items-center justify-center bg-black/95">
+            <div class="card w-96 bg-base-100 shadow-2xl">
+              <div class="card-body text-center">
+                <div class="text-5xl mb-4 animate-pulse">📞</div>
+                <h2 class="card-title justify-center mb-2">Calling...</h2>
+                <p class="text-base-content/70 mb-6">Waiting for user to answer</p>
+                <div class="card-actions justify-center">
+                  <button type="button" class="btn btn-error w-full" (click)="cancelOutboundCall(call)">
+                    Cancel Call
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- JITSI CONTAINER -->
+        <div class="relative w-full h-full">
+          <button type="button" class="btn btn-error absolute top-4 right-4 z-[310]" (click)="jitsiComponent.hangup()">
+            End Call
+          </button>
+          <app-video-call
+            #jitsiComponent
+            [call]="call"
+            [displayName]="accountService.currentUser()?.displayName || 'User'"
+            (callEnded)="endVideoCall(call)"
+            (participantConnected)="presenceService.outboundVideoCall.set(null)"
+          >
+          </app-video-call>
+        </div>
+      </div>
+    }
+  </div>
+
+  <app-confirm-dialog />
+  <app-footer />
+</div>

@@ -1,0 +1,15 @@
+<div class="card max-w-md mx-auto mt-10 p-6">
+      <h2 class="text-2xl font-bold mb-4">Enter Code</h2>
+      <p class="mb-4">Check your email for the 6-digit code.</p>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()">
+        <input formControlName="otp" type="text" maxlength="6" class="input input-bordered w-full text-center text-2xl tracking-widest mb-4" />
+        <button type="submit" [disabled]="form.invalid || isLoading" class="btn btn-primary w-full">
+          Verify
+        </button>
+      </form>
+      
+      @if (error) {
+        <div class="text-red-500 mt-2">{{ error }}</div>
+      }
+</div>

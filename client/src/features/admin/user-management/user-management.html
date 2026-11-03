@@ -1,0 +1,63 @@
+<div class="h-[75vh] overflow-auto rounded-box border border-base-content/5 bg-base-100">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Email</th>
+        <th>Active roles</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (user of users(); track user.id) {
+        <tr>
+          <!-- Added flex layout to align the email and the VIP icon nicely -->
+          <td class="flex items-center gap-2">
+            {{ user.email }}
+            @if (user.isVideoCallEnabled) {
+              <span
+                class="badge badge-warning badge-sm font-extrabold animate-flicker"
+                title="VIP User"
+              >
+                VIP
+              </span>
+            }
+          </td>
+          <td>{{ user.roles }}</td>
+          <td>
+            <button (click)="openRolesModal(user)" class="btn btn-primary">Edit Roles</button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<!-- dialog for Modal -->
+<dialog #rolesModal class="modal">
+  <div class="modal-box">
+    <h3 class="text-lg font-bold">Edit roles for {{ selectedUser?.email }}</h3>
+
+    <fieldset class="fieldset w-full p-4 bg-base-100 border border-base-300 rounded-box">
+      <legend class="fieldset-legend">Select roles</legend>
+      @for (role of availableRoles; track role) {
+        <label class="fieldset-label">
+          <input
+            (change)="toggleRole($event, role)"
+            type="checkbox"
+            class="checkbox checkbox-primary"
+            [checked]="selectedUser?.roles?.includes(role)"
+            [disabled]="selectedUser?.email === 'admin@test.com' && role === 'Admin'"
+          />
+          {{ role }}
+        </label>
+      }
+    </fieldset>
+    <div class="modal-action">
+      <button (click)="updateRoles()" class="btn btn-primary">Submit</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button>Close</button>
+  </form>
+</dialog>
+<!-- Here dialog functionality is like user selected passed and in the child component of Admin here  user value has been passed to openmodal and we can edit roles from there and modal-backdrop is implemented to close the modal-->

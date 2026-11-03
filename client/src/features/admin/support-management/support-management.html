@@ -1,0 +1,80 @@
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <!-- Left Column: Open Tickets List -->
+  <div class="card bg-base-100 shadow-xl border border-base-200">
+    <div class="card-body">
+      <h2 class="card-title">Open Tickets ({{ tickets.length }})</h2>
+      
+      @if (tickets.length === 0) {
+        <p class="text-gray-500 mt-4 italic">All caught up! No open tickets at the moment.</p>
+      } @else {
+        <div class="overflow-x-auto mt-4">
+          <table class="table table-zebra w-full">
+            <thead>
+              <tr>
+                <th>Ticket #</th>
+                <th>Subject</th>
+                <th>Date</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (ticket of tickets; track ticket.id) {
+                <tr [class.bg-base-200]="selectedTicket?.id === ticket.id">
+                  <td class="font-mono text-xs">{{ ticket.ticketNumber }}</td>
+                  <td class="truncate max-w-[150px]" title="{{ ticket.subject }}">{{ ticket.subject }}</td>
+                  <td class="text-xs">{{ ticket.createdAt | date:'shortDate' }}</td>
+                  <td>
+                    <button class="btn btn-sm btn-primary" (click)="selectTicket(ticket)">View</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Right Column: Ticket Details & Reply Form -->
+  <div class="card bg-base-100 shadow-xl border border-base-200">
+    <div class="card-body">
+      @if (!selectedTicket) {
+        <div class="flex h-full min-h-[300px] items-center justify-center text-gray-500">
+          <p>Select a ticket from the queue to view details and reply.</p>
+        </div>
+      } @else {
+        <h2 class="card-title flex items-center gap-2">
+          Ticket Details
+          <span class="badge badge-primary badge-outline text-xs font-mono">{{ selectedTicket.ticketNumber }}</span>
+        </h2>
+        
+        <div class="bg-base-200 p-4 rounded-lg my-4 text-sm">
+          <p><strong>From:</strong> {{ selectedTicket.name }} &lt;{{ selectedTicket.email }}&gt;</p>
+          <p class="mt-1"><strong>Subject:</strong> {{ selectedTicket.subject }}</p>
+          <p class="mt-1 text-gray-500 text-xs">Submitted on {{ selectedTicket.createdAt | date:'medium' }}</p>
+          <div class="divider my-2"></div>
+          <p class="whitespace-pre-wrap font-medium break-words">{{ selectedTicket.message }}</p>
+        </div>
+
+        <div class="form-control w-full">
+          <label class="label">
+            <span class="label-text font-bold">Your Reply</span>
+          </label>
+          <textarea 
+            class="textarea textarea-bordered h-40 w-full" 
+            [(ngModel)]="replyMessage"
+            placeholder="Type your response to the user here... (This will be emailed to them directly)">
+          </textarea>
+        </div>
+
+        <div class="card-actions justify-end mt-4">
+          <button class="btn btn-ghost" (click)="cancelReply()" [disabled]="isSubmitting">Cancel</button>
+          <button class="btn btn-primary" (click)="submitReply()" [disabled]="isSubmitting || !replyMessage.trim()">
+            @if(isSubmitting) { <span class="loading loading-spinner loading-sm"></span> }
+            Send Reply & Close
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</div>
