@@ -13,6 +13,7 @@ using Hangfire.Dashboard;
 using Hangfire.Storage.SQLite;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -28,7 +29,6 @@ using QuestPDF.Infrastructure;
 using StackExchange.Redis;
 using System.Text;
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -102,6 +102,13 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
 
     return ConnectionMultiplexer.Connect(configuration);
 });
+
+builder.Services.AddDataProtection()
+    .SetApplicationName("MatchMakingApp")
+    .PersistKeysToStackExchangeRedis(
+        ConnectionMultiplexer.Connect(redisConnectionString),
+        "DataProtection-Keys"
+    );
 
 // 👇 ADD THIS NEW SECTION 👇
 // 1.5 Configure Redis Circuit Breaker (Polly)
@@ -406,28 +413,22 @@ QuestPDF.Settings.License = LicenseType.Community;
 
 builder.Services.AddDistributedMemoryCache();
 
-var app = builder.Build();
-// ⬇️ ADD THIS SECURITY MIDDLEWARE HERE ⬇️
-app.Use(async (context, next) =>
+// Configure Cookie Policy for Google OAuth Cross-Site Cookies
+builder.Services.Configure<CookiePolicyOptions>(options =>
 {
-    // ONLY apply the forced HTTPS and Domain fix if we are running in Production (VPS)
-    // When you run locally in Visual Studio/VS Code, IsDevelopment() is true, so this is skipped.
-    if (!app.Environment.IsDevelopment())
+    options.MinimumSameSitePolicy = SameSiteMode.Unspecified;
+    options.OnAppendCookie = cookieContext =>
     {
-        context.Request.Scheme = "https";
-        context.Request.Host = new HostString("api.matchmakingcloudnative.shop");
-    }
-
-    // Prevents the site from being loaded in an iframe (Clickjacking protection)
-    context.Response.Headers.Append("X-Frame-Options", "DENY");
-    context.Response.Headers.Append("Content-Security-Policy", "frame-ancestors 'none';");
-
-    // Prevents MIME-sniffing
-    context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
-
-    await next();
+        // Ensure cross-site cookies (like Google OAuth) are always secure
+        if (cookieContext.CookieOptions.SameSite == SameSiteMode.None)
+        {
+            cookieContext.CookieOptions.Secure = true;
+        }
+    };
 });
-// ⬆️ END OF SECURITY MIDDLEWARE ⬆️
+
+var app = builder.Build();
+
 /*
  If your API is hosted behind Nginx, Docker, or 
 Cloudflare, context.Connection.RemoteIpAddress
@@ -451,6 +452,32 @@ forwardedHeadersOptions.KnownNetworks.Clear();
 forwardedHeadersOptions.KnownProxies.Clear();
 
 app.UseForwardedHeaders(forwardedHeadersOptions);
+
+// 2. COOKIE POLICY MUST BE BEFORE AUTHENTICATION
+app.UseCookiePolicy();
+
+// ⬇️ ADD THIS SECURITY MIDDLEWARE HERE ⬇️
+app.Use(async (context, next) =>
+{
+    // ONLY apply the forced HTTPS and Domain fix if we are running in Production (VPS)
+    // When you run locally in Visual Studio/VS Code, IsDevelopment() is true, so this is skipped.
+    if (!app.Environment.IsDevelopment())
+    {
+        context.Request.Scheme = "https";
+        context.Request.Host = new HostString("api.matchmakingcloudnative.shop");
+    }
+
+    // Prevents the site from being loaded in an iframe (Clickjacking protection)
+    context.Response.Headers.Append("X-Frame-Options", "DENY");
+    context.Response.Headers.Append("Content-Security-Policy", "frame-ancestors 'none';");
+
+    // Prevents MIME-sniffing
+    context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
+
+    await next();
+});
+// ⬆️ END OF SECURITY MIDDLEWARE ⬆️
+
 
 // Get the RecurringJobManager
 var recurringJobManager = app.Services.GetRequiredService<IRecurringJobManager>();
