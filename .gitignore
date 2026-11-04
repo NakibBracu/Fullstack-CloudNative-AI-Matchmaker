@@ -21,3 +21,8 @@ appsettings.Development.json
 
 #exclude zip
 *.zip
+
+# Main Database
+**/matchmaking.db
+**/matchmaking.db-shm
+**/matchmaking.db-wal
