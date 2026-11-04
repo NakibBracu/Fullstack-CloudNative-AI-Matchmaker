@@ -410,6 +410,14 @@ var app = builder.Build();
 // ⬇️ ADD THIS SECURITY MIDDLEWARE HERE ⬇️
 app.Use(async (context, next) =>
 {
+    // ONLY apply the forced HTTPS and Domain fix if we are running in Production (VPS)
+    // When you run locally in Visual Studio/VS Code, IsDevelopment() is true, so this is skipped.
+    if (!app.Environment.IsDevelopment())
+    {
+        context.Request.Scheme = "https";
+        context.Request.Host = new HostString("api.matchmakingcloudnative.shop");
+    }
+
     // Prevents the site from being loaded in an iframe (Clickjacking protection)
     context.Response.Headers.Append("X-Frame-Options", "DENY");
     context.Response.Headers.Append("Content-Security-Policy", "frame-ancestors 'none';");
