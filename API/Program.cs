@@ -28,6 +28,7 @@ using QuestPDF.Infrastructure;
 using StackExchange.Redis;
 using System.Text;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -431,11 +432,17 @@ read the actual user's IP from the X-Forwarded-For header.
 Add this near the top of your middleware pipeline in Program.cs (before app.UseRateLimiter()):
  */
 // Put this near the top of app setup
-app.UseForwardedHeaders(new ForwardedHeadersOptions
+// Put this near the top of app setup
+var forwardedHeadersOptions = new ForwardedHeadersOptions
 {
     ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor |
                        Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
-});
+};
+// CLEAR default restrictions so .NET trusts the Nginx Docker container IP
+forwardedHeadersOptions.KnownNetworks.Clear();
+forwardedHeadersOptions.KnownProxies.Clear();
+
+app.UseForwardedHeaders(forwardedHeadersOptions);
 
 // Get the RecurringJobManager
 var recurringJobManager = app.Services.GetRequiredService<IRecurringJobManager>();
