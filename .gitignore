@@ -25,4 +25,7 @@ appsettings.Development.json
 # Main Database
 **/matchmaking.db
 **/matchmaking.db-shm
-**/matchmaking.db-wal
+**/matchmaking.db-walcerts/
+certs/
+*.pem
+*.key

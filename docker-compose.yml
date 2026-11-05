@@ -13,9 +13,6 @@ services:
     build: 
       context: ./client
     container_name: matchmaking-client
-    # Exposed publicly. Can be overridden in .env (e.g., to 80 for VPS)
-    ports:
-      - "${FRONTEND_PORT:-4200}:80"
     restart: unless-stopped
     networks:
       - matchmaking-net
@@ -29,9 +26,6 @@ services:
     build: 
       context: ./API
     container_name: matchmaking-api
-    # Exposed publicly. Can be overridden in .env (e.g., to 8080 or 443 for VPS)
-    ports:
-      - "${API_PORT:-5200}:8080"
     env_file:
       - .env
     volumes:
@@ -195,6 +189,25 @@ services:
     depends_on:
       - prometheus
       - loki
+
+  # ==========================================
+  # 7. REVERSE PROXY (Nginx)
+  # ==========================================
+  nginx:
+    image: nginx:alpine
+    container_name: matchmaking-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    restart: unless-stopped
+    networks:
+      - matchmaking-net
+    depends_on:
+      - client
+      - api
 
 # ==========================================
 # VIRTUAL NETWORK
