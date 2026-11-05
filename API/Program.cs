@@ -95,8 +95,8 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
     configuration.AbortOnConnectFail = false;
 
     // ULTRA-FAST TIMEOUTS FOR MASSIVE SCALE
-    // If Redis doesn't answer in half a second, assume it's dead and failover.
-    configuration.ConnectTimeout = 500;
+    // If Redis doesn't answer in half a second, assume it's dead and failover.Now chnage to 2 seconds for connect timeout and 500ms for sync and async timeouts
+    configuration.ConnectTimeout = 2000;
     configuration.SyncTimeout = 500;
     configuration.AsyncTimeout = 500;
 
@@ -426,6 +426,8 @@ builder.Services.Configure<CookiePolicyOptions>(options =>
         }
     };
 });
+
+builder.Services.AddSignalR().AddStackExchangeRedis(redisConnectionString);
 
 var app = builder.Build();
 
