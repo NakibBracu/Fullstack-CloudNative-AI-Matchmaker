@@ -59,6 +59,8 @@ export class VideoCallComponent implements AfterViewInit, OnDestroy {
     try {
       await this.loadJitsiScript();
     } catch (error) {
+      console.error('Jitsi script failed to load. Check network tab for ERR_CONNECTION_REFUSED or timeout:', error);
+      this.toastr.error('Failed to connect to the video server.');
       return;
     }
 
