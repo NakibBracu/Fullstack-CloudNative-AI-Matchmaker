@@ -209,6 +209,7 @@ services:
     depends_on:
       - client
       - api
+      - web # ADDED THIS LINE TO FIX NGINX CRASH
 
 # ==========================================
 # VIRTUAL NETWORK
