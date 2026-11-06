@@ -3,8 +3,6 @@ include:
   - path: ./jitsi/docker-compose.yml
     env_file: ./jitsi/.env
 
-# Use Docker Compose v2 specification (no version tag needed at the top)
-
 services:
   # ==========================================
   # 1. FRONTEND (Angular Client)
@@ -16,6 +14,9 @@ services:
     restart: unless-stopped
     networks:
       - matchmaking-net
+    # Added expose block so Nginx can reach the container internally
+    expose:
+      - "80"
     depends_on:
       - api
 
