@@ -10,7 +10,7 @@ import {
   NgZone,
 } from '@angular/core';
 import { VideoCall } from '../../types/video-call';
-import { environment } from '../../environments/environment.development';
+import { environment } from '../../environments/environment';
 import { ToastService } from '../../core/services/toast-service';
 
 declare var JitsiMeetExternalAPI: any;
