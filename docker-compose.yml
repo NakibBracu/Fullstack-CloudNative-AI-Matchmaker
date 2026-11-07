@@ -216,6 +216,7 @@ services:
 # ==========================================
 networks:
   matchmaking-net:
+    name: matchmaking-net
     driver: bridge
 
 # ==========================================
