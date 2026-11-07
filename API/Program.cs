@@ -466,7 +466,6 @@ app.Use(async (context, next) =>
     if (!app.Environment.IsDevelopment())
     {
         context.Request.Scheme = "https";
-        context.Request.Host = new HostString("api.matchmakingcloudnative.shop");
     }
 
     // Prevents the site from being loaded in an iframe (Clickjacking protection)
