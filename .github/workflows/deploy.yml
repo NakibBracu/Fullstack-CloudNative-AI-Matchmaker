@@ -21,6 +21,9 @@ jobs:
             
             # Fix: Safely stop all containers and release the network first
             docker compose down
+
+            # Increase buffer to 15 seconds to ensure total port & network release
+            sleep 15
             
             # Rebuild and start the fresh containers
             docker compose up -d --build
