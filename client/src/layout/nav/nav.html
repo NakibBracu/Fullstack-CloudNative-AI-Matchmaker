@@ -41,6 +41,16 @@
           >Admin</a
         >
 
+        @if (accountService.currentUser()?.roles?.includes('Admin')) {
+          <a
+            href="https://api.matchmakingcloudnative.shop/hangfire"
+            target="_blank"
+            class="btn btn-ghost hover:text-accent"
+          >
+            Hangfire
+          </a>
+        }
+
         <!-- Hamburger Icon Button for Sidebar -->
         <button
           (click)="toggleSidebar.emit()"
