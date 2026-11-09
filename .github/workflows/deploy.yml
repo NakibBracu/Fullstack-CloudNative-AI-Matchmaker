@@ -18,5 +18,12 @@ jobs:
           script: |
             cd ~/Fullstack-CloudNative-AI-Matchmaker
             git pull origin release/v1.0
+            
+            # Fix: Safely stop all containers and release the network first
+            docker compose down
+            
+            # Rebuild and start the fresh containers
             docker compose up -d --build
+            
+            # Clean up old dangling images to save disk space
             docker image prune -f
