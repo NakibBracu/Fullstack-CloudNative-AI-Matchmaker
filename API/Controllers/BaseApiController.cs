@@ -18,6 +18,7 @@ namespace API.Controllers
                 HttpOnly = true,
                 Secure = true,
                 SameSite = SameSiteMode.Lax, // Lax is recommended for OAuth redirects
+                Domain = ".matchmakingcloudnative.shop", // Shares the cookie with api.matchmakingcloudnative.shop
                 Expires = DateTime.UtcNow.AddMinutes(7) // Match JWT Expiration
             };
 
