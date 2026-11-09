@@ -1,6 +1,7 @@
 using API.Data;
 using API.DTOs;
 using API.Entities;
+using API.Filters;
 using API.Helpers;
 using API.Interfaces;
 using API.Jobs;
@@ -499,8 +500,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseHangfireDashboard("/hangfire", new DashboardOptions
 {
-    // Allows access to Hangfire dashboard when running inside a Docker bridge network
-    Authorization = Array.Empty<IDashboardAuthorizationFilter>()
+    // Apply the custom filter restricting access to Admins
+    Authorization = new[] { new HangfireAuthorizationFilter() }
 });
 app.MapControllers();
 app.MapHub<PresenceHub>("hubs/presence"); // Here we are mapping the PresenceHub to the "hubs/presence" endpoint. This means that clients can connect to this hub using the specified URL path. The PresenceHub is responsible for tracking user presence, allowing users to see who is online and offline in real-time through SignalR.
