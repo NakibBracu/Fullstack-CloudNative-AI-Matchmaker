@@ -40,7 +40,7 @@ export class AccountService {
   // 2. Helper to generate just the Headers (since many methods have custom options)
   private getIdempotencyHeaders() {
     return new HttpHeaders({
-      'Idempotency-Key': crypto.randomUUID()
+      'Idempotency-Key': crypto.randomUUID(),
     });
   }
 
@@ -51,7 +51,7 @@ export class AccountService {
           this.setCurrentUser(user);
           this.startTokenRefreshInterval();
         }
-      })
+      }),
     );
   }
 
@@ -62,10 +62,12 @@ export class AccountService {
     if (this.activeRequests.has(lockKey)) return EMPTY;
     this.activeRequests.add(lockKey);
 
-    return this.http.post<User>(this.baseUrl + 'account/register', creds, {
-      withCredentials: true,
-      headers: this.getIdempotencyHeaders()
-    }).pipe(finalize(() => this.activeRequests.delete(lockKey)));
+    return this.http
+      .post<User>(this.baseUrl + 'account/register', creds, {
+        withCredentials: true,
+        headers: this.getIdempotencyHeaders(),
+      })
+      .pipe(finalize(() => this.activeRequests.delete(lockKey)));
   }
 
   login(creds: any) {
@@ -73,19 +75,21 @@ export class AccountService {
     if (this.activeRequests.has(lockKey)) return EMPTY;
     this.activeRequests.add(lockKey);
 
-    return this.http.post<any>(this.baseUrl + 'account/login', creds, { 
-      withCredentials: true,
-      context: new HttpContext().set(SKIP_GLOBAL_401, true),
-      headers: this.getIdempotencyHeaders()
-    }).pipe(
-      tap((res) => {
-        if (res && !res.requiresMfa) {
-          this.setCurrentUser(res);
-          this.startTokenRefreshInterval();
-        }
-      }),
-      finalize(() => this.activeRequests.delete(lockKey))
-    );
+    return this.http
+      .post<any>(this.baseUrl + 'account/login', creds, {
+        withCredentials: true,
+        context: new HttpContext().set(SKIP_GLOBAL_401, true),
+        headers: this.getIdempotencyHeaders(),
+      })
+      .pipe(
+        tap((res) => {
+          if (res && !res.requiresMfa) {
+            this.setCurrentUser(res);
+            this.startTokenRefreshInterval();
+          }
+        }),
+        finalize(() => this.activeRequests.delete(lockKey)),
+      );
   }
 
   confirmEmail(userId: string, token: string) {
@@ -93,9 +97,15 @@ export class AccountService {
     if (this.activeRequests.has(lockKey)) return EMPTY;
     this.activeRequests.add(lockKey);
 
-    return this.http.post(this.baseUrl + 'account/confirm-email', { userId, token }, {
-      headers: this.getIdempotencyHeaders()
-    }).pipe(finalize(() => this.activeRequests.delete(lockKey)));
+    return this.http
+      .post(
+        this.baseUrl + 'account/confirm-email',
+        { userId, token },
+        {
+          headers: this.getIdempotencyHeaders(),
+        },
+      )
+      .pipe(finalize(() => this.activeRequests.delete(lockKey)));
   }
 
   resendConfirmationEmail(email: string) {
@@ -103,9 +113,15 @@ export class AccountService {
     if (this.activeRequests.has(lockKey)) return EMPTY;
     this.activeRequests.add(lockKey);
 
-    return this.http.post(this.baseUrl + 'account/resend-confirmation-email', { email }, {
-      headers: this.getIdempotencyHeaders()
-    }).pipe(finalize(() => this.activeRequests.delete(lockKey)));
+    return this.http
+      .post(
+        this.baseUrl + 'account/resend-confirmation-email',
+        { email },
+        {
+          headers: this.getIdempotencyHeaders(),
+        },
+      )
+      .pipe(finalize(() => this.activeRequests.delete(lockKey)));
   }
 
   changePassword(model: ChangePassword) {
@@ -113,9 +129,11 @@ export class AccountService {
     if (this.activeRequests.has(lockKey)) return EMPTY;
     this.activeRequests.add(lockKey);
 
-    return this.http.post<ChangePasswordResponse>(this.baseUrl + 'account/change-password', model, {
-      headers: this.getIdempotencyHeaders()
-    }).pipe(finalize(() => this.activeRequests.delete(lockKey)));
+    return this.http
+      .post<ChangePasswordResponse>(this.baseUrl + 'account/change-password', model, {
+        headers: this.getIdempotencyHeaders(),
+      })
+      .pipe(finalize(() => this.activeRequests.delete(lockKey)));
   }
 
   resetPassword(newPassword: string) {
@@ -128,9 +146,15 @@ export class AccountService {
 
     if (!resetToken || !email) throw new Error('Session expired');
 
-    return this.http.post(this.baseUrl + 'account/reset-password', { email, resetToken, newPassword }, {
-      headers: this.getIdempotencyHeaders()
-    }).pipe(finalize(() => this.activeRequests.delete(lockKey)));
+    return this.http
+      .post(
+        this.baseUrl + 'account/reset-password',
+        { email, resetToken, newPassword },
+        {
+          headers: this.getIdempotencyHeaders(),
+        },
+      )
+      .pipe(finalize(() => this.activeRequests.delete(lockKey)));
   }
 
   verifyMfa(email: string, challengeId: string, otpCode: string) {
@@ -138,9 +162,15 @@ export class AccountService {
     if (this.activeRequests.has(lockKey)) return EMPTY;
     this.activeRequests.add(lockKey);
 
-    return this.http.post<any>(`${this.baseUrl}account/verify-mfa`, { email, challengeId, otpCode }, {
-      headers: this.getIdempotencyHeaders()
-    }).pipe(finalize(() => this.activeRequests.delete(lockKey)));
+    return this.http
+      .post<any>(
+        `${this.baseUrl}account/verify-mfa`,
+        { email, challengeId, otpCode },
+        {
+          headers: this.getIdempotencyHeaders(),
+        },
+      )
+      .pipe(finalize(() => this.activeRequests.delete(lockKey)));
   }
 
   // --- MISSING ENDPOINTS FROM BACKEND ADDED HERE ---
@@ -150,9 +180,15 @@ export class AccountService {
     if (this.activeRequests.has(lockKey)) return EMPTY;
     this.activeRequests.add(lockKey);
 
-    return this.http.post<{ challengeId: string; message: string }>(`${this.baseUrl}account/setup-mfa/request`, { phoneNumber }, {
-      headers: this.getIdempotencyHeaders()
-    }).pipe(finalize(() => this.activeRequests.delete(lockKey)));
+    return this.http
+      .post<{ challengeId: string; message: string }>(
+        `${this.baseUrl}account/setup-mfa/request`,
+        { phoneNumber },
+        {
+          headers: this.getIdempotencyHeaders(),
+        },
+      )
+      .pipe(finalize(() => this.activeRequests.delete(lockKey)));
   }
 
   verifyMfaSetup(challengeId: string, otpCode: string, phoneNumber: string) {
@@ -160,14 +196,20 @@ export class AccountService {
     if (this.activeRequests.has(lockKey)) return EMPTY;
     this.activeRequests.add(lockKey);
 
-    return this.http.post<User>(`${this.baseUrl}account/setup-mfa/verify`, { challengeId, otpCode, phoneNumber }, {
-      headers: this.getIdempotencyHeaders()
-    }).pipe(
-      tap(user => {
-        if (user) this.setCurrentUser(user);
-      }),
-      finalize(() => this.activeRequests.delete(lockKey))
-    );
+    return this.http
+      .post<User>(
+        `${this.baseUrl}account/setup-mfa/verify`,
+        { challengeId, otpCode, phoneNumber },
+        {
+          headers: this.getIdempotencyHeaders(),
+        },
+      )
+      .pipe(
+        tap((user) => {
+          if (user) this.setCurrentUser(user);
+        }),
+        finalize(() => this.activeRequests.delete(lockKey)),
+      );
   }
 
   // ------------------------------------------------
@@ -195,23 +237,26 @@ export class AccountService {
     this.stopTokenRefreshInterval();
 
     const scheduleNextRefresh = () => {
-      this.tokenRefreshTimeoutId = setTimeout(() => {
-        this.http
-          .post<User>(this.baseUrl + 'account/refresh-token', {}, { withCredentials: true })
-          .subscribe({
-            next: (user) => {
-              if (user && user.token !== undefined) { 
-                this.setCurrentUser(user);
-                scheduleNextRefresh(); 
-              } else {
+      this.tokenRefreshTimeoutId = setTimeout(
+        () => {
+          this.http
+            .post<User>(this.baseUrl + 'account/refresh-token', {}, { withCredentials: true })
+            .subscribe({
+              next: (user) => {
+                if (user && user.token !== undefined) {
+                  this.setCurrentUser(user);
+                  scheduleNextRefresh();
+                } else {
+                  this.logout();
+                }
+              },
+              error: (error) => {
                 this.logout();
-              }
-            },
-            error: (error) => {
-              this.logout();
-            },
-          });
-      }, 5 * 60 * 1000); 
+              },
+            });
+        },
+        5 * 60 * 1000,
+      );
     };
 
     scheduleNextRefresh();
@@ -220,23 +265,24 @@ export class AccountService {
   logout() {
     this.authChannel.postMessage('logout_triggered');
     this.presenceService.stopHubConnection();
-    this.clearLocalSessionAndRedirect();
 
-    this.http.post(this.baseUrl + 'account/logout', {}, { withCredentials: true }).subscribe({
-      next: () => {
-        this.toast.success('Successfully logged out from server.');
-      },
-      error: (err) => {
-        console.warn(
-          'Server logout failed (API may be down or token invalid), but local session is cleared.',
-          err,
-        );
-      },
-    });
+    this.http
+      .post(this.baseUrl + 'account/logout', {}, { withCredentials: true })
+      .pipe(
+        finalize(() => {
+          // Now the redirect ONLY happens after the backend finishes
+          // and the browser processes the cookie deletion headers.
+          this.clearLocalSessionAndRedirect();
+        }),
+      )
+      .subscribe({
+        next: () => this.toast.success('Successfully logged out.'),
+        error: (err) => console.warn('Logout error:', err),
+      });
   }
 
   private clearLocalSessionAndRedirect() {
-    this.stopTokenRefreshInterval(); 
+    this.stopTokenRefreshInterval();
     localStorage.removeItem('filters');
 
     if (this.likesService) this.likesService.clearLikeIds();
@@ -270,18 +316,18 @@ export class AccountService {
     const lockKey = 'generateOtp';
 
     if (this.activeRequests.has(lockKey)) {
-      return EMPTY; 
+      return EMPTY;
     }
 
     this.activeRequests.add(lockKey);
 
-    return this.http.post<{ challengeId: string; message: string }>(
-      this.baseUrl + 'otp/generate',
-      { email, recaptchaToken },
-      { headers: this.getIdempotencyHeaders() } // <-- FIX: Wrap in an options object
-    ).pipe(
-      finalize(() => this.activeRequests.delete(lockKey)) 
-    );
+    return this.http
+      .post<{ challengeId: string; message: string }>(
+        this.baseUrl + 'otp/generate',
+        { email, recaptchaToken },
+        { headers: this.getIdempotencyHeaders() }, // <-- FIX: Wrap in an options object
+      )
+      .pipe(finalize(() => this.activeRequests.delete(lockKey)));
   }
 
   verifyOtp(challengeId: string, otp: string) {
@@ -293,13 +339,13 @@ export class AccountService {
 
     this.activeRequests.add(lockKey);
 
-    return this.http.post<{ message: string; resetToken: string; email: string }>(
-      this.baseUrl + 'otp/verify',
-      { challengeId, otp },
-      { headers: this.getIdempotencyHeaders() } // <-- FIX: Call correct method and wrap in object
-    ).pipe(
-      finalize(() => this.activeRequests.delete(lockKey))
-    );
+    return this.http
+      .post<{ message: string; resetToken: string; email: string }>(
+        this.baseUrl + 'otp/verify',
+        { challengeId, otp },
+        { headers: this.getIdempotencyHeaders() }, // <-- FIX: Call correct method and wrap in object
+      )
+      .pipe(finalize(() => this.activeRequests.delete(lockKey)));
   }
 
   saveResetSession(token: string, email: string) {
@@ -317,7 +363,7 @@ export class AccountService {
   }
 
   setCurrentUserFromExternalAuth(token?: string) {
-     return this.getCurrentUserFromCookie();
+    return this.getCurrentUserFromCookie();
   }
 
   externalRegister(model: any) {
@@ -339,7 +385,7 @@ export class AccountService {
 
   stopTokenRefreshInterval() {
     if (this.tokenRefreshTimeoutId) {
-      clearTimeout(this.tokenRefreshTimeoutId); 
+      clearTimeout(this.tokenRefreshTimeoutId);
       this.tokenRefreshTimeoutId = null;
     }
   }

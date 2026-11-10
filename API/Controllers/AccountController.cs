@@ -476,7 +476,8 @@ namespace API.Controllers
             {
                 HttpOnly = true,
                 Secure = true,
-                SameSite = SameSiteMode.Lax
+                SameSite = SameSiteMode.Lax,
+                Domain = ".matchmakingcloudnative.shop"
             };
             Response.Cookies.Delete("AccessToken", accessCookieOptions);
 
