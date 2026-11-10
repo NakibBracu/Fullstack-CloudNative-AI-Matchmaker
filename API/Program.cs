@@ -83,33 +83,29 @@ builder.Services.AddHangfireServer(options =>
 
 builder.Services.AddMemoryCache();
 
-
 // 1. Add Redis Connection
 var redisConnectionString = builder.Configuration["Redis:ConnectionString"] ?? "localhost:6379";
 
-builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
-{
-    var configuration = ConfigurationOptions.Parse(redisConnectionString, true);
+var redisOptions = ConfigurationOptions.Parse(redisConnectionString, true);
+redisOptions.AbortOnConnectFail = false;
+redisOptions.ConnectTimeout = 2000;
+redisOptions.SyncTimeout = 500;
+redisOptions.AsyncTimeout = 500;
 
-    // This tells Redis NOT to throw an exception if it can't connect immediately.
-    // It will continue trying in the background.
-    configuration.AbortOnConnectFail = false;
+// Use Lazy so the connection is deferred until it is actually needed
+var multiplexer = new Lazy<IConnectionMultiplexer>(() => ConnectionMultiplexer.Connect(redisOptions));
 
-    // ULTRA-FAST TIMEOUTS FOR MASSIVE SCALE
-    // If Redis doesn't answer in half a second, assume it's dead and failover.Now chnage to 2 seconds for connect timeout and 500ms for sync and async timeouts
-    configuration.ConnectTimeout = 2000;
-    configuration.SyncTimeout = 500;
-    configuration.AsyncTimeout = 500;
-
-    return ConnectionMultiplexer.Connect(configuration);
-});
+// Register it for DI so your OtpService and others can use it
+builder.Services.AddSingleton<IConnectionMultiplexer>(sp => multiplexer.Value);
 
 builder.Services.AddDataProtection()
     .SetApplicationName("MatchMakingApp")
     .PersistKeysToStackExchangeRedis(
-        ConnectionMultiplexer.Connect(redisConnectionString),
+        // Pass a zero-argument lambda that returns the Redis Database
+        () => multiplexer.Value.GetDatabase(),
         "DataProtection-Keys"
     );
+
 
 // 👇 ADD THIS NEW SECTION 👇
 // 1.5 Configure Redis Circuit Breaker (Polly)
@@ -428,7 +424,10 @@ builder.Services.Configure<CookiePolicyOptions>(options =>
     };
 });
 
-builder.Services.AddSignalR().AddStackExchangeRedis(redisConnectionString);
+builder.Services.AddSignalR().AddStackExchangeRedis(options =>
+{
+    options.Configuration = redisOptions;
+});
 
 var app = builder.Build();
 

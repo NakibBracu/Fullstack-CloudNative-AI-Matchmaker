@@ -12,13 +12,26 @@
 
         <app-text-input label="Display name" formControlName="displayName" />
 
-        <app-text-input label="Password" formControlName="password" type="password" />
+        <app-text-input label="Password" formControlName="password" [type]="showPassword ? 'text' : 'password'" />
 
         <app-text-input
           label="Confirm Password"
           formControlName="confirmPassword"
-          type="password"
+          [type]="showPassword ? 'text' : 'password'"
         />
+
+        <!-- 2. Add a checkbox to toggle the password visibility -->
+        <div class="flex items-center gap-2 px-1">
+          <!-- Since you use DaisyUI, checkbox classes will style this nicely -->
+          <input 
+            type="checkbox" 
+            id="showPasswords" 
+            class="checkbox checkbox-sm checkbox-primary" 
+            (change)="togglePassword()" 
+            [checked]="showPassword"
+          />
+          <label for="showPasswords" class="cursor-pointer text-sm">Show Passwords</label>
+        </div>
 
         <div class="flex items-center justify-end gap-3">
           <button class="btn" (click)="cancel()" type="button">Cancel</button>

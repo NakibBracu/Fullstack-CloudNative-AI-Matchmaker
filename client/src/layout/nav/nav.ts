@@ -17,6 +17,7 @@ import { Subscription, timer } from 'rxjs';
   styleUrl: './nav.css',
 })
 export class Nav implements OnInit, OnDestroy {
+  protected showPassword = false;
   // Add this output to tell the parent (app.html) to open the sidebar
   toggleSidebar = output<void>();
   protected creds: any = {};
