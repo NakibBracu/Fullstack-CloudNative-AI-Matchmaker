@@ -4,20 +4,21 @@
   "metadata": {
     "name": "admbmvd",
     "namespace": "default",
-    "uid": "69b2b7cc-0e7a-4377-b354-368edb5fa526",
-    "resourceVersion": "1793683424188989",
+    "uid": "41fe5127-b221-44c9-a6bc-5309b091472e",
+    "resourceVersion": "1794020891961000",
     "generation": 1,
-    "creationTimestamp": "2026-11-03T05:23:44Z",
+    "creationTimestamp": "2026-11-07T03:08:11Z",
     "labels": {
-      "grafana.app/deprecatedInternalID": "796046393573376"
+      "grafana.app/deprecatedInternalID": "2211488804937728"
     },
     "annotations": {
       "grafana.app/createdBy": "access-policy:service",
       "grafana.app/managedBy": "classic-file-provisioning",
       "grafana.app/managerId": "MatchMaking Dashboards",
-      "grafana.app/sourceChecksum": "e47d48b1bb118f8cb1bf3c29a232d5b2",
+      "grafana.app/sourceChecksum": "7e42e3c9a962b7346bd1e9a460fbdd1a",
       "grafana.app/sourcePath": "/etc/grafana/provisioning/dashboards/matchmaking.json",
-      "grafana.app/sourceTimestamp": "1793291274000",
+      "grafana.app/sourceTimestamp": "1793719827000",
+      "grafana.app/updatedBy": "access-policy:service",
       "grafana.app/folder": ""
     }
   },
@@ -156,7 +157,7 @@
                 }
               }
             },
-            "version": "13.2.2"
+            "version": "13.3.0"
           }
         }
       },
@@ -270,7 +271,7 @@
                 }
               }
             },
-            "version": "13.2.2"
+            "version": "13.3.0"
           }
         }
       },
@@ -413,7 +414,7 @@
                 }
               }
             },
-            "version": "13.2.2"
+            "version": "13.3.0"
           }
         }
       },
@@ -527,7 +528,7 @@
                 }
               }
             },
-            "version": "13.2.2"
+            "version": "13.3.0"
           }
         }
       },
@@ -584,6 +585,7 @@
                 "showControls": false,
                 "showFieldSelector": false,
                 "showLevel": true,
+                "showLogAttributes": true,
                 "showTime": false,
                 "sortOrder": "Descending",
                 "timestampResolution": "ms",
@@ -591,7 +593,7 @@
                 "wrapLogMessage": false
               }
             },
-            "version": "13.2.2"
+            "version": "13.3.0"
           }
         }
       },
@@ -614,7 +616,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by (gender) (increase(members_registered_total[$__rate_interval]))",
+                        "expr": "sum by (gender) (members_registered_total)",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -644,34 +646,13 @@
           "links": [],
           "title": "Member Registered",
           "vizConfig": {
-            "group": "barchart",
+            "group": "gauge",
             "kind": "VizConfig",
             "spec": {
               "fieldConfig": {
                 "defaults": {
                   "color": {
-                    "mode": "continuous-viridis"
-                  },
-                  "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "",
-                    "axisPlacement": "right",
-                    "fillOpacity": 86,
-                    "gradientMode": "opacity",
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "lineWidth": 2,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
+                    "mode": "thresholds"
                   },
                   "thresholds": {
                     "mode": "absolute",
@@ -686,31 +667,35 @@
                 "overrides": []
               },
               "options": {
-                "barRadius": 0,
-                "barWidth": 0.9,
-                "colorByField": "{gender=\"female\", month=\"2022-08\"}",
-                "fullHighlight": false,
-                "groupWidth": 0.8,
-                "legend": {
-                  "calcs": [],
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": true
+                "barShape": "flat",
+                "barWidthFactor": 0.3,
+                "effects": {
+                  "barGlow": false,
+                  "centerGlow": false,
+                  "gradient": true
                 },
+                "endpointMarker": "point",
+                "minVizHeight": 75,
+                "minVizWidth": 75,
                 "orientation": "vertical",
-                "showValue": "auto",
-                "stacking": "none",
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "single",
-                  "sort": "none"
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
                 },
-                "xField": "gender",
-                "xTickLabelRotation": 0,
-                "xTickLabelSpacing": 100
+                "segmentCount": 1,
+                "segmentSpacing": 0.3,
+                "shape": "gauge",
+                "showThresholdLabels": false,
+                "showThresholdMarkers": false,
+                "sizing": "auto",
+                "sparkline": true,
+                "textMode": "auto"
               }
             },
-            "version": "13.2.2"
+            "version": "13.3.0"
           }
         }
       }

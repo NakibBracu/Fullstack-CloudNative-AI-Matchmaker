@@ -31,3 +31,7 @@ certs/
 *.pem
 *.key
  
+#local files
+docker-compose.override.yml
+nginx.local.conf
+ 
