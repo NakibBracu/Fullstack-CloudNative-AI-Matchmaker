@@ -44,3 +44,6 @@ jitsi/certs/
 
 # ignore dev.sh
 dev.sh
+
+#jitsi issue
+docker-composelocal.yml

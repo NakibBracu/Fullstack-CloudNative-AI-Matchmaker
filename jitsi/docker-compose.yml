@@ -28,15 +28,16 @@ services:
       - transcripts:/usr/share/jitsi-meet/transcripts:ro
       - web-load-test:/usr/share/jitsi-meet/load-test
 
-      # Trusted local HTTPS certificate
+       # Trusted local HTTPS certificate
       - ./certs/key.pem:/config/keys/cert.key:ro
       - ./certs/cert.pem:/config/keys/cert.crt:ro
+
 
     depends_on:
       - jvb
 
     networks:
-      - matchmaking-net
+      - meet.jitsi
 
 
   # =========================================================
@@ -69,7 +70,7 @@ services:
       - prosody-storage:/var/lib/prosody
 
     networks:
-      matchmaking-net:
+      meet.jitsi:
         aliases:
           - xmpp.meet.jitsi
 
@@ -102,7 +103,7 @@ services:
       - prosody
 
     networks:
-      - matchmaking-net
+      - meet.jitsi
 
 
   # =========================================================
@@ -134,7 +135,7 @@ services:
       - prosody
 
     networks:
-      - matchmaking-net
+      - meet.jitsi
 
 
 # ===========================================================
@@ -159,14 +160,18 @@ volumes:
 
 
 # ===========================================================
-# SHARED NETWORK
+# JITSI INTERNAL NETWORK
 # ===========================================================
-# IMPORTANT: this block must be IDENTICAL to the one in the root
-# docker-compose.yml (same key, same name, same driver). Compose
-# accepts identical definitions when merging via `include`, but
-# errors if they differ.
+
+# networks:
+
+#   meet.jitsi:
+#     driver: bridge
+
+# ===========================================================
+# JITSI INTERNAL NETWORK (Bridged to Root App Network)
+# ===========================================================
 
 networks:
-  matchmaking-net:
+  meet.jitsi:
     name: matchmaking-net
-    driver: bridge
