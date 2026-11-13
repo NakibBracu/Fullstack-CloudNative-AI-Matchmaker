@@ -43,16 +43,18 @@
 
         @if (accountService.currentUser()?.roles?.includes('Admin')) {
           <a
-            href="https://api.matchmakingcloudnative.shop/hangfire"
+            [href]="env.hangfireUrl"
             target="_blank"
+            rel="noopener noreferrer"
             class="btn btn-ghost hover:text-accent"
           >
             Hangfire
           </a>
 
           <a
-            href="https://grafana.matchmakingcloudnative.shop"
+            [href]="env.grafanaUrl"
             target="_blank"
+            rel="noopener noreferrer"
             class="btn btn-ghost hover:text-accent"
           >
             Grafana

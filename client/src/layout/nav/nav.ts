@@ -32,6 +32,7 @@ export class Nav implements OnInit, OnDestroy {
   // Lockout tracking variables
   lockoutTimeRemaining = signal(0);
   private lockoutSub?: Subscription;
+  protected readonly env = environment;
 
   ngOnInit(): void {
     document.documentElement.setAttribute('data-theme', this.selectedTheme());

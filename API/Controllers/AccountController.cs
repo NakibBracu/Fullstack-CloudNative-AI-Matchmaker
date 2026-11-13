@@ -462,23 +462,44 @@ namespace API.Controllers
         [HttpPost("logout")]
         public async Task<ActionResult> Logout()
         {
-            // 1. Destroy the Refresh Token (Must match the Strict policy used to create it)
+            var isLocalhost = Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase);
+
+            // 1. Destroy the Refresh Token
             var refreshCookieOptions = new CookieOptions
             {
                 HttpOnly = true,
                 Secure = true,
-                SameSite = SameSiteMode.Strict
             };
+
+            if (isLocalhost)
+            {
+                refreshCookieOptions.SameSite = SameSiteMode.None;
+            }
+            else
+            {
+                refreshCookieOptions.SameSite = SameSiteMode.Strict;
+                refreshCookieOptions.Domain = ".matchmakingcloudnative.shop";
+            }
+
             Response.Cookies.Delete("refreshToken", refreshCookieOptions);
 
-            // 2. Destroy the Access Token (Must match the Lax policy used to create it)
+            // 2. Destroy the Access Token
             var accessCookieOptions = new CookieOptions
             {
                 HttpOnly = true,
                 Secure = true,
-                SameSite = SameSiteMode.Lax,
-                Domain = ".matchmakingcloudnative.shop"
             };
+
+            if (isLocalhost)
+            {
+                accessCookieOptions.SameSite = SameSiteMode.None;
+            }
+            else
+            {
+                accessCookieOptions.SameSite = SameSiteMode.Lax;
+                accessCookieOptions.Domain = ".matchmakingcloudnative.shop";
+            }
+
             Response.Cookies.Delete("AccessToken", accessCookieOptions);
 
             // 3. Clear the database record

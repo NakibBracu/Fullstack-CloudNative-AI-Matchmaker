@@ -282,17 +282,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     {
         OnMessageReceived = context =>
         {
-            // 1. Primary approach: Look for the token in the new HttpOnly cookie
             var accessToken = context.Request.Cookies["AccessToken"];
 
-            // 2. Fallback: Check the query string (Helpful if you still want to test in Postman using ?access_token=...)
             if (string.IsNullOrEmpty(accessToken))
             {
                 accessToken = context.Request.Query["access_token"];
             }
 
-            // 3. If a token was found in either the cookie or query string, attach it to the context
-            // This applies to standard API endpoints AND your SignalR /hubs
+            // Apply token to ALL paths, not just SignalR hubs
             if (!string.IsNullOrEmpty(accessToken))
             {
                 context.Token = accessToken;
@@ -424,10 +421,23 @@ builder.Services.Configure<CookiePolicyOptions>(options =>
     };
 });
 
-builder.Services.AddSignalR().AddStackExchangeRedis(options =>
+var signalRBuilder = builder.Services.AddSignalR(options =>
 {
-    options.Configuration = redisOptions;
+    // This will print the actual C# exception to your browser console locally instead of "1011"
+    if (builder.Environment.IsDevelopment())
+    {
+        options.EnableDetailedErrors = true;
+    }
 });
+
+// ONLY use Redis backplane in Production. Local memory is fine for a single dotnet watch instance.
+if (!builder.Environment.IsDevelopment())
+{
+    signalRBuilder.AddStackExchangeRedis(options =>
+    {
+        options.Configuration = redisOptions;
+    });
+}
 
 var app = builder.Build();
 
