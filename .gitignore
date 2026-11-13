@@ -32,6 +32,15 @@ certs/
 *.key
  
 #local files
-docker-compose.override.yml
+docker-compose.dev.yml
 nginx.local.conf
- 
+
+# all certs recently created on 13 Nov , 2026
+certs/
+jitsi/certs/
+*.pem
+*.key
+*.crt
+
+# ignore dev.sh
+dev.sh
