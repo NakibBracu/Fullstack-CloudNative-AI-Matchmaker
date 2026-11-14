@@ -88,9 +88,10 @@ namespace API.Services
         {
             var redisKey = $"otp:{challengeId}";
 
+            (int Status, string Email, int AttemptsLeft) redisResult;
             try
             {
-                return await _circuitBreaker.ExecuteAsync(async () =>
+                redisResult = await _circuitBreaker.ExecuteAsync(async () =>
                 {
                     // One atomic round trip: parallel guesses cannot all see attempts_left = 3.
                     var result = await _redisDb.ScriptEvaluateAsync(
@@ -99,11 +100,7 @@ namespace API.Services
                         new RedisValue[] { HashOtp(plainOtp) });
 
                     var parts = (RedisResult[])result!;
-                    var isValid = (int)parts[0] == 1;
-                    var email = (string?)parts[1] ?? string.Empty;
-                    var attemptsLeft = (int)parts[2];
-
-                    return (isValid, email, attemptsLeft);
+                    return ((int)parts[0], (string?)parts[1] ?? string.Empty, (int)parts[2]);
                 });
             }
             catch (Exception ex) when (IsRedisFailure(ex))
@@ -111,11 +108,21 @@ namespace API.Services
                 LogRedisFallback(ex, "OTP verification", null);
                 return await VerifyInDatabaseAsync(challengeId, plainOtp);
             }
+
+            // Not in Redis: the code may have been issued while Redis was down and stored
+            // in the SQLite fallback table. Check there before reporting "not found".
+            if (redisResult.Status == -1)
+                return await VerifyInDatabaseAsync(challengeId, plainOtp);
+
+            return (redisResult.Status == 1, redisResult.Email, redisResult.AttemptsLeft);
         }
 
         // KEYS[1] = otp:{challengeId}, ARGV[1] = HMAC of the submitted code.
-        // Returns { isValid (0/1), email, attemptsLeft }.
+        // Returns { status, email, attemptsLeft } where status is 1 = valid, 0 = invalid, -1 = key not found.
         private const string VerifyOtpLuaScript = @"
+if redis.call('EXISTS', KEYS[1]) == 0 then
+  return {-1, '', 0}
+end
 local attempts = tonumber(redis.call('HGET', KEYS[1], 'attempts_left'))
 if not attempts or attempts <= 0 then
   redis.call('DEL', KEYS[1])
