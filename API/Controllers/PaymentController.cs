@@ -33,7 +33,7 @@ namespace API.Controllers
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
-            var redirectUrl = await paymentService.InitiatePaymentAsync(userId, request.Tier, request.Amount);
+            var redirectUrl = await paymentService.InitiatePaymentAsync(userId, request.Tier);
             return Ok(new { url = redirectUrl });
         }
 

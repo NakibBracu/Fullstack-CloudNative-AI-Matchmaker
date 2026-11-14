@@ -4,7 +4,7 @@ namespace API.Interfaces
 {
     public interface IPaymentService
     {
-        Task<string> InitiatePaymentAsync(string userId, string subscriptionTier, decimal amount);
+        Task<string> InitiatePaymentAsync(string userId, string subscriptionTier);
         Task ProcessQueuedIpnAsync(IPaymentCallbackEvent message);
         Task HandleFailedOrCancelledPaymentAsync(IFormCollection form, string status);
 

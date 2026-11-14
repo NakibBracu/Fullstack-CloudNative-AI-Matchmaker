@@ -3,6 +3,7 @@ using AIT.Packages.SSLCommerz.Payload;
 using AIT.Packages.SSLCommerz.Utils;
 using API.DTOs.Payments;
 using API.Entities;
+using API.Enums;
 using API.Interfaces;
 using API.Jobs;
 using Hangfire;
@@ -20,8 +21,13 @@ namespace API.Services
                 ? SSLCommerzPaymentEnvironment.SANDBOX
                 : SSLCommerzPaymentEnvironment.LIVE;
 
-        public async Task<string> InitiatePaymentAsync(string userId, string subscriptionTier, decimal amount)
+        public async Task<string> InitiatePaymentAsync(string userId, string subscriptionTier)
         {
+            // ANTI-FRAUD: price comes from the server, never from the client
+            if (!SubscriptionPlanExtensions.TryParseTier(subscriptionTier, out var plan))
+                throw new InvalidOperationException("Invalid subscription tier.");
+            var amount = plan.Price();
+
             var user = await uow.MemberRepository.GetMemberWithUserByIdAsync(userId);
             if (user == null) throw new InvalidOperationException("User not found.");
 
