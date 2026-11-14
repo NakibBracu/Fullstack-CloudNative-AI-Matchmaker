@@ -1,4 +1,5 @@
 ﻿using API.Entities;
+using API.Enums;
 using API.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
@@ -31,7 +32,7 @@ namespace API.Services
             _circuitBreaker = circuitBreaker;
         }
 
-        public async Task<(string ChallengeId, string PlainOtp)> GenerateOtpAsync(string email)
+        public async Task<(string ChallengeId, string PlainOtp)> GenerateOtpAsync(string email, OtpPurpose purpose)
         {
             var plainOtp = RandomNumberGenerator.GetInt32(100000, 999999).ToString();
             var challengeId = Guid.NewGuid().ToString();
@@ -42,7 +43,8 @@ namespace API.Services
             {
                 new HashEntry("hash", hashedOtp),
                 new HashEntry("attempts_left", 3),
-                new HashEntry("email", email)
+                new HashEntry("email", email),
+                new HashEntry("purpose", purpose.ToString())
             };
 
             try
@@ -67,6 +69,7 @@ namespace API.Services
                     ChallengeId = challengeId,
                     Email = email,
                     Hash = hashedOtp,
+                    Purpose = purpose.ToString(),
                     AttemptsLeft = 3,
                     ExpiresAt = DateTime.UtcNow.AddMinutes(10)
                 };
@@ -78,13 +81,7 @@ namespace API.Services
             }
         }
 
-        public async Task<(bool IsValid, string Email)> VerifyOtpAsync(string challengeId, string plainOtp)
-        {
-            var result = await VerifyOtpWithAttemptsAsync(challengeId, plainOtp);
-            return (result.IsValid, result.Email);
-        }
-
-        public async Task<(bool IsValid, string Email, int AttemptsLeft)> VerifyOtpWithAttemptsAsync(string challengeId, string plainOtp)
+        public async Task<(bool IsValid, string Email, int AttemptsLeft)> VerifyOtpWithAttemptsAsync(string challengeId, string plainOtp, OtpPurpose purpose)
         {
             var redisKey = $"otp:{challengeId}";
 
@@ -97,7 +94,7 @@ namespace API.Services
                     var result = await _redisDb.ScriptEvaluateAsync(
                         VerifyOtpLuaScript,
                         new RedisKey[] { redisKey },
-                        new RedisValue[] { HashOtp(plainOtp) });
+                        new RedisValue[] { HashOtp(plainOtp), purpose.ToString() });
 
                     var parts = (RedisResult[])result!;
                     return ((int)parts[0], (string?)parts[1] ?? string.Empty, (int)parts[2]);
@@ -106,22 +103,26 @@ namespace API.Services
             catch (Exception ex) when (IsRedisFailure(ex))
             {
                 LogRedisFallback(ex, "OTP verification", null);
-                return await VerifyInDatabaseAsync(challengeId, plainOtp);
+                return await VerifyInDatabaseAsync(challengeId, plainOtp, purpose);
             }
 
             // Not in Redis: the code may have been issued while Redis was down and stored
             // in the SQLite fallback table. Check there before reporting "not found".
             if (redisResult.Status == -1)
-                return await VerifyInDatabaseAsync(challengeId, plainOtp);
+                return await VerifyInDatabaseAsync(challengeId, plainOtp, purpose);
 
             return (redisResult.Status == 1, redisResult.Email, redisResult.AttemptsLeft);
         }
 
-        // KEYS[1] = otp:{challengeId}, ARGV[1] = HMAC of the submitted code.
+        // KEYS[1] = otp:{challengeId}, ARGV[1] = HMAC of the submitted code, ARGV[2] = expected purpose.
         // Returns { status, email, attemptsLeft } where status is 1 = valid, 0 = invalid, -1 = key not found.
+        // A purpose mismatch is rejected without spending an attempt.
         private const string VerifyOtpLuaScript = @"
 if redis.call('EXISTS', KEYS[1]) == 0 then
   return {-1, '', 0}
+end
+if redis.call('HGET', KEYS[1], 'purpose') ~= ARGV[2] then
+  return {0, '', 0}
 end
 local attempts = tonumber(redis.call('HGET', KEYS[1], 'attempts_left'))
 if not attempts or attempts <= 0 then
@@ -141,7 +142,7 @@ return {0, '', attempts}";
 
         // SQLite fallback. Each write is a single conditional statement, so concurrent
         // requests cannot spend the same attempt twice or succeed after attempts run out.
-        private async Task<(bool IsValid, string Email, int AttemptsLeft)> VerifyInDatabaseAsync(string challengeId, string plainOtp)
+        private async Task<(bool IsValid, string Email, int AttemptsLeft)> VerifyInDatabaseAsync(string challengeId, string plainOtp, OtpPurpose purpose)
         {
             using var scope = _scopeFactory.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<Data.AppDbContext>();
@@ -149,6 +150,10 @@ return {0, '', attempts}";
 
             var record = await dbContext.OtpRecords.AsNoTracking()
                 .FirstOrDefaultAsync(x => x.ChallengeId == challengeId);
+
+            // Wrong flow: reject without touching the record.
+            if (record != null && record.Purpose != purpose.ToString())
+                return (false, string.Empty, 0);
 
             if (record == null || record.ExpiresAt < now || record.AttemptsLeft <= 0)
             {
@@ -185,10 +190,12 @@ return {0, '', attempts}";
             return (false, string.Empty, remaining);
         }
 
-        public async Task<bool> IsRateLimitedAsync(string email)
+        public async Task<bool> IsRateLimitedAsync(string email, OtpPurpose purpose)
         {
             var normalizedEmail = email.ToLower();
-            var rateLimitKey = $"rate_limit:otp_generate:{normalizedEmail}";
+            var purposeName = purpose.ToString();
+            // Separate counter per flow: password-reset spam cannot block MFA login for the same email.
+            var rateLimitKey = $"rate_limit:otp_generate:{purposeName}:{normalizedEmail}";
 
             try
             {
@@ -211,7 +218,8 @@ return {0, '', attempts}";
                 using var scope = _scopeFactory.CreateScope();
                 var dbContext = scope.ServiceProvider.GetRequiredService<Data.AppDbContext>();
 
-                var record = await dbContext.OtpRateLimits.FirstOrDefaultAsync(x => x.Email == normalizedEmail);
+                var record = await dbContext.OtpRateLimits
+                    .FirstOrDefaultAsync(x => x.Email == normalizedEmail && x.Purpose == purposeName);
 
                 if (record == null || record.ExpiresAt < DateTime.UtcNow)
                 {
@@ -220,6 +228,7 @@ return {0, '', attempts}";
                     record = new OtpRateLimit
                     {
                         Email = normalizedEmail,
+                        Purpose = purposeName,
                         Attempts = 1,
                         ExpiresAt = DateTime.UtcNow.AddMinutes(10)
                     };

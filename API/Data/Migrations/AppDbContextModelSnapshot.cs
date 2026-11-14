@@ -55,6 +55,9 @@ namespace API.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("VideoCallRevenue")
+                        .HasColumnType("TEXT");
+
                     b.ToTable((string)null);
 
                     b.ToView("vw_AdminUserSummary", (string)null);
@@ -314,13 +317,16 @@ namespace API.Data.Migrations
                     b.Property<string>("Email")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Purpose")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Attempts")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("Email");
+                    b.HasKey("Email", "Purpose");
 
                     b.ToTable("OtpRateLimits");
                 });
@@ -341,6 +347,10 @@ namespace API.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Purpose")
                         .IsRequired()
                         .HasColumnType("TEXT");
 

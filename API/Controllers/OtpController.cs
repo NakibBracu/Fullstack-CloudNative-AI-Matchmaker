@@ -1,5 +1,6 @@
 ﻿using API.DTOs;
 using API.Entities;
+using API.Enums;
 using API.Filters;
 using API.Interfaces;
 using API.Metrics;
@@ -38,7 +39,7 @@ namespace API.Controllers
             string normalizedEmail = requestDto.Email.ToLowerInvariant();
 
             // 2. Check Rate Limit via the OtpService
-            bool isRateLimited = await _otpService.IsRateLimitedAsync(normalizedEmail);
+            bool isRateLimited = await _otpService.IsRateLimitedAsync(normalizedEmail, OtpPurpose.PasswordReset);
             if (isRateLimited)
             {
                 return StatusCode(StatusCodes.Status429TooManyRequests,
@@ -66,7 +67,7 @@ namespace API.Controllers
             if (user != null)
             {
                 // Only generate OTP and queue email if the user actually exists
-                var (challengeId, plainOtp) = await _otpService.GenerateOtpAsync(user.Email);
+                var (challengeId, plainOtp) = await _otpService.GenerateOtpAsync(user.Email!, OtpPurpose.PasswordReset);
 
                 // Queue the email job via Hangfire
                 backgroundJobs.Enqueue<API.Jobs.PasswordResetOtpEmailJob>(job =>
@@ -94,7 +95,7 @@ namespace API.Controllers
         public async Task<IActionResult> Verify([FromBody] VerifyOtpDto requestDto)
         {
             // 1. Verify OTP and get the attached email
-            var (isValid, email, attemptsLeft) = await _otpService.VerifyOtpWithAttemptsAsync(requestDto.ChallengeId, requestDto.Otp);
+            var (isValid, email, attemptsLeft) = await _otpService.VerifyOtpWithAttemptsAsync(requestDto.ChallengeId, requestDto.Otp, OtpPurpose.PasswordReset);
 
             if (!isValid)
             {

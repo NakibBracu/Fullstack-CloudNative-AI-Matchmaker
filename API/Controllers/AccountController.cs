@@ -330,14 +330,14 @@ namespace API.Controllers
             if (user.TwoFactorEnabled && !string.IsNullOrEmpty(user.PhoneNumber) && isSuspicious)
             {
                 // step 0; first check if the user is rate limited for OTP requests
-                bool isRateLimited = await otpService.IsRateLimitedAsync(user.Email);
+                bool isRateLimited = await otpService.IsRateLimitedAsync(user.Email!, OtpPurpose.MfaLogin);
                 if (isRateLimited)
                 {
                     return StatusCode(StatusCodes.Status429TooManyRequests,
                         new { Message = "Too many login attempts. Please wait 10 minutes." });
                 }
                 // 1. Call your existing GenerateOtpAsync method
-                var (challengeId, plainOtp) = await otpService.GenerateOtpAsync(user.Email!);
+                var (challengeId, plainOtp) = await otpService.GenerateOtpAsync(user.Email!, OtpPurpose.MfaLogin);
 
                 // 2. FIRE AND FORGET: Hand off the SMS sending to Hangfire
                 backgroundJobClient.Enqueue<MfaOtpSmsJob>(
@@ -667,7 +667,7 @@ namespace API.Controllers
         public async Task<ActionResult> VerifyMfa(VerifyMfaDto model)
         {
             // 1.1 Use the overloaded method to get attempt counts
-            var (isValid, storedEmail, attemptsLeft) = await otpService.VerifyOtpWithAttemptsAsync(model.ChallengeId, model.OtpCode);
+            var (isValid, storedEmail, attemptsLeft) = await otpService.VerifyOtpWithAttemptsAsync(model.ChallengeId, model.OtpCode, OtpPurpose.MfaLogin);
 
             //1. 2. Security check: Ensure OTP is valid and belongs to this user
             if (!isValid || storedEmail != model.Email)
@@ -730,7 +730,7 @@ namespace API.Controllers
             if (user == null) return Unauthorized("User not found.");
 
             // 1.1. Check Rate Limit via the OtpService FIRST
-            bool isRateLimited = await otpService.IsRateLimitedAsync(user.Email);
+            bool isRateLimited = await otpService.IsRateLimitedAsync(user.Email!, OtpPurpose.MfaSetup);
             if (isRateLimited)
             {
                 return StatusCode(StatusCodes.Status429TooManyRequests,
@@ -738,7 +738,7 @@ namespace API.Controllers
             }
 
             // 2. Generate the OTP challenge
-            var (challengeId, plainOtp) = await otpService.GenerateOtpAsync(user.Email);
+            var (challengeId, plainOtp) = await otpService.GenerateOtpAsync(user.Email!, OtpPurpose.MfaSetup);
 
             var userId = User.GetMemberId();
 
@@ -766,7 +766,7 @@ namespace API.Controllers
             if (user == null) return Unauthorized();
 
             // 1. Use the overloaded method that returns the remaining attempts
-            var (isValid, verifiedEmail, attemptsLeft) = await otpService.VerifyOtpWithAttemptsAsync(dto.ChallengeId, dto.OtpCode);
+            var (isValid, verifiedEmail, attemptsLeft) = await otpService.VerifyOtpWithAttemptsAsync(dto.ChallengeId, dto.OtpCode, OtpPurpose.MfaSetup);
 
             // Security check: Send back the precise remaining attempts
             if (!isValid || verifiedEmail != user.Email)

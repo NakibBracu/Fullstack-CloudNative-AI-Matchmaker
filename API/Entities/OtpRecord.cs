@@ -8,6 +8,7 @@ namespace API.Entities
         public string ChallengeId { get; set; } = null!;
         public string Email { get; set; } = null!;
         public string Hash { get; set; } = null!;
+        public string Purpose { get; set; } = null!; // OtpPurpose name
         public int AttemptsLeft { get; set; }
         public DateTime ExpiresAt { get; set; }
     }
