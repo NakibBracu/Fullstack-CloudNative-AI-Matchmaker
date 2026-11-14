@@ -55,7 +55,7 @@ namespace API.Services
 
                 return (challengeId, plainOtp);
             }
-            catch (Exception ex) when (ex is RedisException || ex is BrokenCircuitException)
+            catch (Exception ex) when (IsRedisFailure(ex))
             {
                 LogRedisFallback(ex, "generating OTP", email);
 
@@ -118,7 +118,7 @@ namespace API.Services
                     return (false, string.Empty, remainingAttempts);
                 });
             }
-            catch (Exception ex) when (ex is RedisException || ex is BrokenCircuitException)
+            catch (Exception ex) when (IsRedisFailure(ex))
             {
                 LogRedisFallback(ex, "OTP verification", null);
 
@@ -176,7 +176,7 @@ namespace API.Services
                     return attempts > 3;
                 });
             }
-            catch (Exception ex) when (ex is RedisException || ex is BrokenCircuitException)
+            catch (Exception ex) when (IsRedisFailure(ex))
             {
                 LogRedisFallback(ex, "rate limiting", email);
 
@@ -207,6 +207,11 @@ namespace API.Services
                 return record.Attempts > 3;
             }
         }
+
+        // RedisTimeoutException derives from System.TimeoutException, not RedisException,
+        // so it must be listed explicitly or a slow Redis returns 500 instead of failing over.
+        private static bool IsRedisFailure(Exception ex) =>
+            ex is RedisException || ex is RedisTimeoutException || ex is BrokenCircuitException;
 
         private string HashOtp(string plainOtp)
         {

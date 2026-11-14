@@ -120,7 +120,8 @@ else
 // 👇 ADD THIS NEW SECTION 👇
 // 1.5 Configure Redis Circuit Breaker (Polly)
 var redisCircuitBreaker = Policy
-    .Handle<RedisException>() // Catches Redis connection drops and timeouts
+    .Handle<RedisException>() // Connection drops and server errors
+    .Or<RedisTimeoutException>() // Slow/hung Redis: derives from TimeoutException, NOT RedisException
     .CircuitBreakerAsync(
         exceptionsAllowedBeforeBreaking: 5, // Trip the breaker after 5 consecutive failures
         durationOfBreak: TimeSpan.FromSeconds(30) // Wait 30 seconds before trying Redis again
