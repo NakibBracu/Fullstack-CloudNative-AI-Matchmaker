@@ -195,6 +195,21 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
+    // OTP VERIFY: caps how many guesses one IP can fire at the verify endpoints
+    // (/api/otp/verify, /api/account/verify-mfa, /api/account/setup-mfa/verify).
+    // The per-challenge 3-attempt limit stops sequential guessing; this stops
+    // flooding many parallel guesses. 20/min still leaves room for a shared office IP.
+    options.AddPolicy("OtpVerifyLimit", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: partition => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
+
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 });
 

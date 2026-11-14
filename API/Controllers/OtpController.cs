@@ -89,6 +89,7 @@ namespace API.Controllers
         }
 
         [HttpPost("verify")]
+        [EnableRateLimiting("OtpVerifyLimit")]
         [Idempotent]
         public async Task<IActionResult> Verify([FromBody] VerifyOtpDto requestDto)
         {

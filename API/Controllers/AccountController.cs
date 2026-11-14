@@ -662,6 +662,7 @@ namespace API.Controllers
         }
 
         [HttpPost("verify-mfa")]
+        [EnableRateLimiting("OtpVerifyLimit")]
         [Idempotent]
         public async Task<ActionResult> VerifyMfa(VerifyMfaDto model)
         {
@@ -755,6 +756,7 @@ namespace API.Controllers
 
         [Authorize]
         [HttpPost("setup-mfa/verify")]
+        [EnableRateLimiting("OtpVerifyLimit")]
         [Idempotent]
         public async Task<ActionResult<UserDto>> VerifyMfaSetup(SetupMfaVerifyDto dto)
         {
