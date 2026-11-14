@@ -92,69 +92,90 @@ namespace API.Services
             {
                 return await _circuitBreaker.ExecuteAsync(async () =>
                 {
-                    if (!await _redisDb.KeyExistsAsync(redisKey)) return (false, string.Empty, 0);
+                    // One atomic round trip: parallel guesses cannot all see attempts_left = 3.
+                    var result = await _redisDb.ScriptEvaluateAsync(
+                        VerifyOtpLuaScript,
+                        new RedisKey[] { redisKey },
+                        new RedisValue[] { HashOtp(plainOtp) });
 
-                    var attemptsLeft = (int)await _redisDb.HashGetAsync(redisKey, "attempts_left");
-                    if (attemptsLeft <= 0)
-                    {
-                        await _redisDb.KeyDeleteAsync(redisKey);
-                        return (false, string.Empty, 0);
-                    }
+                    var parts = (RedisResult[])result!;
+                    var isValid = (int)parts[0] == 1;
+                    var email = (string?)parts[1] ?? string.Empty;
+                    var attemptsLeft = (int)parts[2];
 
-                    var storedHash = (string)await _redisDb.HashGetAsync(redisKey, "hash");
-                    var email = (string)await _redisDb.HashGetAsync(redisKey, "email");
-
-                    if (storedHash == HashOtp(plainOtp))
-                    {
-                        await _redisDb.KeyDeleteAsync(redisKey);
-                        return (true, email, 0);
-                    }
-
-                    var remainingAttempts = (int)await _redisDb.HashDecrementAsync(redisKey, "attempts_left", 1);
-
-                    if (remainingAttempts <= 0)
-                        await _redisDb.KeyDeleteAsync(redisKey);
-
-                    return (false, string.Empty, remainingAttempts);
+                    return (isValid, email, attemptsLeft);
                 });
             }
             catch (Exception ex) when (IsRedisFailure(ex))
             {
                 LogRedisFallback(ex, "OTP verification", null);
-
-                using var scope = _scopeFactory.CreateScope();
-                var dbContext = scope.ServiceProvider.GetRequiredService<Data.AppDbContext>();
-
-                var record = await dbContext.OtpRecords.FirstOrDefaultAsync(x => x.ChallengeId == challengeId);
-
-                if (record == null || record.ExpiresAt < DateTime.UtcNow)
-                    return (false, string.Empty, 0);
-
-                if (record.AttemptsLeft <= 0)
-                {
-                    dbContext.OtpRecords.Remove(record);
-                    await dbContext.SaveChangesAsync();
-                    return (false, string.Empty, 0);
-                }
-
-                if (record.Hash == HashOtp(plainOtp))
-                {
-                    dbContext.OtpRecords.Remove(record);
-                    await dbContext.SaveChangesAsync();
-                    return (true, record.Email, 0);
-                }
-
-                record.AttemptsLeft--;
-
-                if (record.AttemptsLeft <= 0)
-                    dbContext.OtpRecords.Remove(record);
-                else
-                    dbContext.OtpRecords.Update(record);
-
-                await dbContext.SaveChangesAsync();
-
-                return (false, string.Empty, record.AttemptsLeft);
+                return await VerifyInDatabaseAsync(challengeId, plainOtp);
             }
+        }
+
+        // KEYS[1] = otp:{challengeId}, ARGV[1] = HMAC of the submitted code.
+        // Returns { isValid (0/1), email, attemptsLeft }.
+        private const string VerifyOtpLuaScript = @"
+local attempts = tonumber(redis.call('HGET', KEYS[1], 'attempts_left'))
+if not attempts or attempts <= 0 then
+  redis.call('DEL', KEYS[1])
+  return {0, '', 0}
+end
+if redis.call('HGET', KEYS[1], 'hash') == ARGV[1] then
+  local email = redis.call('HGET', KEYS[1], 'email')
+  redis.call('DEL', KEYS[1])
+  return {1, email, 0}
+end
+attempts = redis.call('HINCRBY', KEYS[1], 'attempts_left', -1)
+if attempts <= 0 then
+  redis.call('DEL', KEYS[1])
+end
+return {0, '', attempts}";
+
+        // SQLite fallback. Each write is a single conditional statement, so concurrent
+        // requests cannot spend the same attempt twice or succeed after attempts run out.
+        private async Task<(bool IsValid, string Email, int AttemptsLeft)> VerifyInDatabaseAsync(string challengeId, string plainOtp)
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var dbContext = scope.ServiceProvider.GetRequiredService<Data.AppDbContext>();
+            var now = DateTime.UtcNow;
+
+            var record = await dbContext.OtpRecords.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ChallengeId == challengeId);
+
+            if (record == null || record.ExpiresAt < now || record.AttemptsLeft <= 0)
+            {
+                if (record != null)
+                    await dbContext.OtpRecords.Where(x => x.ChallengeId == challengeId).ExecuteDeleteAsync();
+                return (false, string.Empty, 0);
+            }
+
+            if (record.Hash == HashOtp(plainOtp))
+            {
+                // Only succeeds if the challenge still has attempts left at the moment of deletion.
+                var consumed = await dbContext.OtpRecords
+                    .Where(x => x.ChallengeId == challengeId && x.AttemptsLeft > 0 && x.ExpiresAt >= now)
+                    .ExecuteDeleteAsync();
+
+                return consumed == 1 ? (true, record.Email, 0) : (false, string.Empty, 0);
+            }
+
+            var decremented = await dbContext.OtpRecords
+                .Where(x => x.ChallengeId == challengeId && x.AttemptsLeft > 0)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.AttemptsLeft, x => x.AttemptsLeft - 1));
+
+            if (decremented == 0)
+                return (false, string.Empty, 0);
+
+            var remaining = await dbContext.OtpRecords.AsNoTracking()
+                .Where(x => x.ChallengeId == challengeId)
+                .Select(x => (int?)x.AttemptsLeft)
+                .FirstOrDefaultAsync() ?? 0;
+
+            if (remaining <= 0)
+                await dbContext.OtpRecords.Where(x => x.ChallengeId == challengeId).ExecuteDeleteAsync();
+
+            return (false, string.Empty, remaining);
         }
 
         public async Task<bool> IsRateLimitedAsync(string email)
