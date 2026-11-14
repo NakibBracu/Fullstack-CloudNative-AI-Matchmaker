@@ -29,7 +29,7 @@ namespace API.Jobs
                 {
                     if (!string.IsNullOrEmpty(userId))
                     {
-                        await hubContext.Clients.All.SendAsync("OtpDeliverySuccess", "OTP sent successfully. Please check your phone.");
+                        await hubContext.Clients.User(userId).SendAsync("OtpDeliverySuccess", "OTP sent successfully. Please check your phone.");
                     }
 
                     logger.LogInformation(
@@ -41,7 +41,7 @@ namespace API.Jobs
                     if (!string.IsNullOrEmpty(userId))
                     {
                         // Push the failure notification to this specific user's frontend
-                        await hubContext.Clients.All.SendAsync("OtpDeliveryFailed", "SMS delivery failed. Please check your number or try again later.");
+                        await hubContext.Clients.User(userId).SendAsync("OtpDeliveryFailed", "SMS delivery failed. Please check your number or try again later.");
                     }
 
                     logger.LogWarning(
