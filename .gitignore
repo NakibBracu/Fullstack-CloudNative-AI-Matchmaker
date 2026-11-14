@@ -47,3 +47,6 @@ dev.sh
 
 #jitsi issue
 docker-composelocal.yml
+
+# exclude keys folder
+keys

@@ -98,13 +98,23 @@ var multiplexer = new Lazy<IConnectionMultiplexer>(() => ConnectionMultiplexer.C
 // Register it for DI so your OtpService and others can use it
 builder.Services.AddSingleton<IConnectionMultiplexer>(sp => multiplexer.Value);
 
-builder.Services.AddDataProtection()
-    .SetApplicationName("MatchMakingApp")
-    .PersistKeysToStackExchangeRedis(
-        // Pass a zero-argument lambda that returns the Redis Database
-        () => multiplexer.Value.GetDatabase(),
-        "DataProtection-Keys"
-    );
+if (builder.Environment.IsDevelopment())
+{
+    // LOCAL DEV: Store keys in a local folder so dotnet watch never fails if Redis is slow
+    builder.Services.AddDataProtection()
+        .SetApplicationName("MatchMakingApp")
+        .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "keys")));
+}
+else
+{
+    // PRODUCTION (VPS): Store keys in Redis so they survive container restarts
+    builder.Services.AddDataProtection()
+        .SetApplicationName("MatchMakingApp")
+        .PersistKeysToStackExchangeRedis(
+            () => multiplexer.Value.GetDatabase(),
+            "DataProtection-Keys"
+        );
+}
 
 
 // 👇 ADD THIS NEW SECTION 👇
