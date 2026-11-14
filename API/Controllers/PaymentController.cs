@@ -51,6 +51,10 @@ namespace API.Controllers
                 Status = response.Status.ToString() // Assuming Status is an Enum, convert it to string for your Event
             });
 
+            // Commit the outbox message (UseBusOutbox only stores it on save). Without this the IPN is lost
+            // and a payment stays PENDING when the user's browser never returns to /success.
+            await uow.Complete();
+
             return Ok(); // Acknowledge receipt to SSLCommerz
         }
 

@@ -17,6 +17,14 @@ namespace API.Services
         {
             var message = context.Message;
 
+            // Only a VALID event may take the once-per-TranId lock, so a non-VALID (or forged)
+            // event cannot block the real payment. Declined/cancelled payments are handled by /fail and /cancel.
+            if (message.Status != "VALID")
+            {
+                logger.LogInformation("Ignoring non-VALID payment event ({Status}) for TranId: {TranId}", message.Status, message.TranId);
+                return;
+            }
+
             // ==============================================================
             // 1. THE IDEMPOTENCY LOCK (Using the ProcessedWebhooks table)
             // ==============================================================

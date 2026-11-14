@@ -110,6 +110,19 @@ namespace API.Services
                     validationResponse.Data.Status == SSLCommerzPaymentValidationStatus.VALID))
                 {
                     // =================================================================
+                    // ANTI-FRAUD: val_id must belong to this transaction (blocks replaying
+                    // another payment's val_id against a different tran_id)
+                    // =================================================================
+                    if (!string.Equals(validationResponse.Data.TransactionId, transaction.TranId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        transaction.Status = "FRAUD_ATTEMPT";
+                        await uow.Complete();
+
+                        throw new InvalidOperationException(
+                            $"Validation ID Replay Detected! TranId: {transaction.TranId}, ValId belongs to: {validationResponse.Data.TransactionId}");
+                    }
+
+                    // =================================================================
                     // ANTI-FRAUD: Amount Tampering Check
                     // =================================================================
                     var amountPaid = (decimal)validationResponse.Data.Amount;
