@@ -74,7 +74,8 @@ namespace API.Controllers
 
             try
             {
-                // Qdrant failures are caught inside the service (returns SQL data), so it counts as a successful token use.
+                // Only a successful search uses up a token. Embedding failures (HttpRequestException -> 502)
+                // and Qdrant/other failures (-> 503) are refunded below. There is no SQL fallback.
                 var members = await aiMatchService.GetAiMatchesAsync(memberParams);
                 Response.Headers.Append("X-Remaining-AI-Searches", (dailyLimit - currentUsage).ToString());
                 return Ok(members);
@@ -184,7 +185,25 @@ namespace API.Controllers
 
             uow.MemberRepository.Update(member);//optional
 
-            if (await uow.Complete()) return NoContent();
+            if (await uow.Complete())
+            {
+                // Re-index the AI match vector so bio/name/location edits are searchable.
+                // Runs in the background (Hangfire retries on failure) so the update stays fast.
+                backgroundJobClient.Enqueue<ProfileIndexingJob>(
+                    job => job.IndexUserProfileAsync(new CreateProfileVectorDto
+                    {
+                        UserId = member.Id,
+                        DisplayName = member.DisplayName,
+                        Gender = member.Gender,
+                        Age = member.DateOfBirth.CalculateAge(),
+                        City = member.City,
+                        Country = member.Country,
+                        Description = member.Description ?? string.Empty,
+                        ImageUrl = member.ImageUrl
+                    }));
+
+                return NoContent();
+            }
 
             return BadRequest("Failed to update member");
 

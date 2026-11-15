@@ -172,10 +172,7 @@ namespace API.Services
             var rawKey = _config["Gemini:ApiKey"]?.Trim() ?? "";
             if (string.IsNullOrEmpty(rawKey)) throw new Exception("Gemini API Key missing.");
 
-            var safeKey = Uri.EscapeDataString(rawKey);
-
-            // 1. Update the URL to the current active model: gemini-embedding-001
-            var url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key={safeKey}";
+            const string url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent";
 
             var payload = new
             {
@@ -183,11 +180,8 @@ namespace API.Services
                 content = new { parts = new[] { new { text } } }
             };
 
-            // 2. Add the required Auth Key headers (same as the parser method)
-            _httpClient.DefaultRequestHeaders.Clear();
-            _httpClient.DefaultRequestHeaders.Add("x-goog-api-client", "genai-csharp");
-
-            var response = await _httpClient.PostAsJsonAsync(url, payload);
+            // The API key goes in a header (not the URL) so it never ends up in proxy or error logs.
+            var response = await _httpClient.SendAsync(CreateGeminiRequest(url, payload, rawKey));
 
             if (!response.IsSuccessStatusCode)
             {
@@ -198,6 +192,19 @@ namespace API.Services
             var json = await response.Content.ReadFromJsonAsync<JsonElement>();
             return json.GetProperty("embedding").GetProperty("values")
                        .EnumerateArray().Select(x => x.GetSingle()).ToArray();
+        }
+
+        // Builds a per-request message so headers are never shared between concurrent calls
+        // (mutating HttpClient.DefaultRequestHeaders is not thread-safe).
+        private static HttpRequestMessage CreateGeminiRequest(string url, object payload, string apiKey)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = JsonContent.Create(payload)
+            };
+            request.Headers.Add("x-goog-api-key", apiKey);
+            request.Headers.Add("x-goog-api-client", "genai-csharp");
+            return request;
         }
 
         private string GenerateDeterministicUuid(string input)
@@ -211,13 +218,8 @@ namespace API.Services
         {
             if (string.IsNullOrWhiteSpace(prompt)) return new AiSearchIntent { SemanticPrompt = prompt };
 
-            // 1. Read, Trim, and Escape the key
             var rawKey = _config["Gemini:ApiKey"]?.Trim() ?? "";
-            var safeKey = Uri.EscapeDataString(rawKey);
-
-            // 2. Build the URL (Make sure there are NO spaces inside these quotes!)
-            // Update the URL to use gemini-3.5-flash
-            var url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key={safeKey}";
+            const string url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent";
 
             // Simplified the payload to safely bypass API Schema rejections
             var payload = new
@@ -242,10 +244,7 @@ namespace API.Services
 
             try
             {
-                // Clear headers and set the client identifier
-                _httpClient.DefaultRequestHeaders.Clear();
-                _httpClient.DefaultRequestHeaders.Add("x-goog-api-client", "genai-csharp");
-                var response = await _httpClient.PostAsJsonAsync(url, payload);
+                var response = await _httpClient.SendAsync(CreateGeminiRequest(url, payload, rawKey));
                 //if (!response.IsSuccessStatusCode) return new AiSearchIntent { SemanticPrompt = prompt };
                 if (!response.IsSuccessStatusCode)
                 {

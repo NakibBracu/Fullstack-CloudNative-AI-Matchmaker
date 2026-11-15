@@ -675,8 +675,8 @@ try
 
                     await bgAiService.UpsertProfileVectorAsync(dto);
 
-                    // Add a small delay (1 second) between requests to avoid hitting Google Gemini free-tier rate limits (15 RPM)
-                    await Task.Delay(1000);
+                    // Wait 4 seconds between requests to stay under the Gemini free-tier limit of 15 requests per minute
+                    await Task.Delay(4000);
                 }
                 catch (Exception ex)
                 {
