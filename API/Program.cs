@@ -395,7 +395,6 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddMassTransit(x =>
 {
     x.AddConsumer<PaymentCallbackConsumer>();
-    x.AddConsumer<UserRegisteredEventConsumer>();//for bloom filter
 
     // Add the EF Core Outbox using SQLite
     x.AddEntityFrameworkOutbox<AppDbContext>(o =>
@@ -558,27 +557,27 @@ try
     var logger = services.GetRequiredService<ILogger<Program>>();
     // --- ADD THESE LINES TO SYNC DB TO BLOOM FILTER ---
     var allUsers = await userManager.Users.Select(u => u.NormalizedEmail).ToListAsync();
-    // Fire and forget: Runs on a background thread so it doesn't block app startup
+    // Fire and forget: runs on a background thread so it doesn't block app startup.
+    // Until SeedAsync succeeds, the filter is "not ready" and every check falls back to SQL (correct, just slower).
+    // Retries cover Redis being unreachable at start-up (e.g. the container is still starting).
     _ = Task.Run(async () =>
     {
-        try
+        const int maxAttempts = 40; // 40 x 15s = up to 10 minutes
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
         {
-            // Optional: Process in chunks of 500 so we don't choke the CPU
-            var chunks = allUsers.Chunk(500);
-            foreach (var chunk in chunks)
+            try
             {
-                var tasks = chunk
-                    .Where(email => !string.IsNullOrEmpty(email))
-                    .Select(email => bloomService.AddAsync(email));
-
-                await Task.WhenAll(tasks); // Sends 500 commands to Redis concurrently
+                await bloomService.SeedAsync(allUsers!);
+                logger.LogInformation("Successfully background-seeded {Count} emails into the Bloom filter.", allUsers.Count);
+                return;
             }
-            logger.LogInformation("Successfully background-seeded {Count} emails into the Bloom filter.", allUsers.Count);
+            catch (Exception ex)
+            {
+                logger.LogWarning("Bloom filter seed attempt {Attempt}/{Max} failed: {Error}", attempt, maxAttempts, ex.Message);
+                if (attempt < maxAttempts) await Task.Delay(TimeSpan.FromSeconds(15));
+            }
         }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to background-seed Bloom filter.");
-        }
+        logger.LogError("Bloom filter was never seeded. Email checks will use the database until the API restarts.");
     });
 
 

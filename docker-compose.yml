@@ -76,7 +76,9 @@ services:
   # 4. CACHE (Redis)
   # ==========================================
   redis:
-    image: redis:7-alpine
+    # Redis 8+ is required: it ships the Bloom filter commands (BF.*) used by UserBloomService.
+    # redis:7-alpine does NOT have them, so the email-check filter silently fell back to SQL.
+    image: redis:8-alpine
     container_name: matchmaking-redis
     # Add this command to enforce the password
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]

@@ -1,5 +1,4 @@
 using API.DTOs;
-using API.DTOs.BloomFilter;
 using API.DTOs.MFA;
 using API.Entities;
 using API.Enums;
@@ -30,8 +29,7 @@ namespace API.Controllers
         IRiskAssessmentService riskService,
         IUnitOfWork unitOfWork,
         IOtpService otpService,
-        IUserBloomService bloomService,
-        IPublishEndpoint publishEndpoint //for redis
+        IUserBloomService bloomService
         ) : BaseApiController
     {
         //     [HttpPost("register")]
@@ -241,10 +239,8 @@ namespace API.Controllers
 
             accountMetrics.MemberRegistered(user.Member.Gender);
 
-            // --- ADDITION 2: Update the Bloom Filter ---
-            // Add the new user's email to Redis so the next registration check catches it
-            await publishEndpoint.Publish(new UserRegisteredEvent(normalizedEmail));
-            // -------------------------------------------
+            // Add the new user's email to the Bloom filter (Hangfire retries if Redis is down)
+            backgroundJobClient.Enqueue<BloomFilterJob>(job => job.AddEmailAsync(normalizedEmail));
 
             return Ok(new
             {

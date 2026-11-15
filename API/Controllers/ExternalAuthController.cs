@@ -137,6 +137,10 @@ namespace API.Controllers
 
             await _userManager.AddToRoleAsync(user, "Member");
 
+            // Add the new user's email to the Bloom filter (Hangfire retries if Redis is down).
+            // Without this, Google users would be told "no account" on forgot-password until the next API restart.
+            backgroundJobClient.Enqueue<BloomFilterJob>(job => job.AddEmailAsync(verifiedEmail));
+
             // 3. Map to AspNetUserLogins
             var loginInfo = new UserLoginInfo(provider, providerKey, provider);
             await _userManager.AddLoginAsync(user, loginInfo);
