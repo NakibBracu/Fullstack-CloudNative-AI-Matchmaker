@@ -1,12 +1,11 @@
-import { inject, Injectable, signal, NgZone, Injector } from '@angular/core';
+import { inject, Injectable, signal, NgZone } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { ToastService } from './toast-service';
 import { VideoCallService } from './video-call-service';
-import { AccountService } from './account-service';
 import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
 import { User } from '../../types/user';
 import { Message } from '../../types/message';
-import { IncomingVideoCall } from '../../types/video-call';
+import { IncomingVideoCall, VideoCall, VideoCallEvent, VideoCallJoinInfo } from '../../types/video-call';
 
 @Injectable({
   providedIn: 'root'
@@ -15,18 +14,17 @@ export class PresenceService {
   private hubUrl = environment.hubUrl;
   
   // Signals
-  outboundVideoCall = signal<any | null>(null);
+  outboundVideoCall = signal<VideoCall | null>(null);
   incomingVideoCall = signal<IncomingVideoCall | null>(null);
-  videoCallAccepted = signal<any | null>(null);
-  videoCallRejected = signal<any | null>(null);
-  videoCallEnded = signal<any | null>(null);
+  videoCallAccepted = signal<VideoCallEvent | null>(null);
+  videoCallRejected = signal<VideoCallEvent | null>(null);
+  videoCallEnded = signal<VideoCallEvent | null>(null);
   onlineUsers = signal<string[]>([]);
 
   // Injections
   private toast = inject(ToastService);
-  private zone = inject(NgZone); 
-  private videoCallService = inject(VideoCallService); 
-  private injector = inject(Injector); // Used to avoid circular dependency
+  private zone = inject(NgZone);
+  private videoCallService = inject(VideoCallService);
 
   hubConnection?: HubConnection;
 
@@ -72,59 +70,89 @@ export class PresenceService {
     });
 
     // VIDEO CALLS
+    // Every handler checks the callId against the call this tab actually knows about,
+    // so a late or unrelated event can never open, close or change a different call.
     this.hubConnection.on('IncomingVideoCall', (call: IncomingVideoCall) => {
       this.zone.run(() => {
-        console.log('Incoming video call:', call);
+        // Already on a call or ringing: ignore (the server normally blocks this as "busy").
+        if (this.videoCallService.activeCall() || this.incomingVideoCall()) return;
         this.incomingVideoCall.set(call);
+        // Safety net if the server's timeout message is missed (e.g. a connection blip).
+        setTimeout(() => this.zone.run(() => {
+          if (this.incomingVideoCall()?.callId === call.callId) this.incomingVideoCall.set(null);
+        }), PresenceService.ringSafetyTimeoutMs);
       });
     });
 
-    this.hubConnection.on('VideoCallAccepted', (call: any) => {
+    this.hubConnection.on('VideoCallAccepted', (event: VideoCallEvent) => {
       this.zone.run(() => {
-        console.log('Video call accepted:', call);
-        this.videoCallAccepted.set(call);
-
-        const pending = this.outboundVideoCall();
-        if (pending) {
-          this.videoCallService.setActiveCall(pending);
-        } else {
-          // Fallback if state was lost (lazy loaded to prevent NG0200)
-          const accountService = this.injector.get(AccountService);
-          const currentUser = accountService.currentUser();
-          if (currentUser) {
-            this.videoCallService.setActiveCall({
-              callId: call.callId,
-              roomName: 'Matchmakingcall' + call.callId.replace(/-/g, ''),
-              callerId: currentUser.id,
-              callerDisplayName: currentUser.displayName,
-              recipientId: call.acceptedBy
-            });
-          }
-        }
-        this.outboundVideoCall.set(null); 
+        // Only the caller's own outgoing call. The caller is already in the room (with their
+        // token), so all that's left is to lift the "Calling..." overlay.
+        if (this.outboundVideoCall()?.callId !== event.callId) return;
+        this.videoCallAccepted.set(event);
+        this.outboundVideoCall.set(null);
       });
     });
 
-    this.hubConnection.on('VideoCallRejected', (call: any) => {
+    this.hubConnection.on('VideoCallRejected', (event: VideoCallEvent) => {
       this.zone.run(() => {
-        console.log('Video call rejected:', call);
-        this.videoCallRejected.set(call);
+        if (!this.isOutgoing(event.callId)) return;
+        this.videoCallRejected.set(event);
         this.toast.info('The user declined your video call.');
-        this.videoCallService.setActiveCall(null);
-        this.outboundVideoCall.set(null);
-        this.incomingVideoCall.set(null);
+        this.clearCall();
       });
     });
 
-    this.hubConnection.on('VideoCallEnded', (call: any) => {
+    this.hubConnection.on('VideoCallEnded', (event: VideoCallEvent) => {
       this.zone.run(() => {
-        console.log('Video call ended:', call);
-        this.videoCallEnded.set(call);
-        this.videoCallService.setActiveCall(null);
-        this.outboundVideoCall.set(null);
-        this.incomingVideoCall.set(null);
+        const incoming = this.incomingVideoCall();
+        if (incoming?.callId === event.callId) {
+          // The caller hung up, or it rang too long, before we answered.
+          this.incomingVideoCall.set(null);
+          this.toast.info(`Missed video call from ${incoming.callerDisplayName}.`);
+          return;
+        }
+        if (this.videoCallService.activeCall()?.callId !== event.callId) return;
+
+        const wasRinging = this.outboundVideoCall()?.callId === event.callId;
+        this.videoCallEnded.set(event);
+        if (wasRinging && event.reason === 'timeout') this.toast.info('No answer.');
+        else if (wasRinging) this.toast.info('The user is no longer available.');
+        else this.toast.info('The video call has ended.');
+        this.clearCall();
       });
     });
+
+    this.hubConnection.on('VideoCallAnsweredElsewhere', (event: VideoCallEvent) => {
+      // Answered or declined on another of this user's tabs/devices: stop ringing here.
+      this.zone.run(() => {
+        if (this.incomingVideoCall()?.callId === event.callId) this.incomingVideoCall.set(null);
+      });
+    });
+  }
+
+  /** Server rings for 45s (VideoCallTracker.RingTimeout); the client gives up a little later. */
+  private static readonly ringSafetyTimeoutMs = 55_000;
+
+  /** Caller side: show "Calling..." and give up if nobody answers, even if the server's message is lost. */
+  startOutgoingCall(call: VideoCall) {
+    this.videoCallService.setActiveCall(call);
+    this.outboundVideoCall.set(call);
+    setTimeout(() => this.zone.run(() => {
+      if (this.outboundVideoCall()?.callId !== call.callId) return;
+      this.toast.info('No answer.');
+      this.clearCall();
+      this.endVideoCall(call.callId).catch(() => {});
+    }), PresenceService.ringSafetyTimeoutMs);
+  }
+
+  private isOutgoing(callId: string) {
+    return this.outboundVideoCall()?.callId === callId || this.videoCallService.activeCall()?.callId === callId;
+  }
+
+  private clearCall() {
+    this.videoCallService.setActiveCall(null);
+    this.outboundVideoCall.set(null);
   }
 
   stopHubConnection() {
@@ -137,19 +165,27 @@ export class PresenceService {
   // ============================================================
   // OUTBOUND INVOKERS
   // ============================================================
-  async sendVideoCallInvitation(recipientId: string, callId: string, roomName: string) {
-    return this.hubConnection?.invoke('SendVideoCallInvitation', recipientId, callId, roomName);
+  // The server knows who is in each call, so these only need the callId.
+  async sendVideoCallInvitation(callId: string) {
+    return this.requireConnection().invoke('SendVideoCallInvitation', callId);
   }
 
-  async acceptVideoCall(callerId: string, callId: string) {
-    return this.hubConnection?.invoke('AcceptVideoCall', callerId, callId);
+  async acceptVideoCall(callId: string): Promise<VideoCallJoinInfo> {
+    return this.requireConnection().invoke<VideoCallJoinInfo>('AcceptVideoCall', callId);
   }
 
-  async rejectVideoCall(callerId: string, callId: string) {
-    return this.hubConnection?.invoke('RejectVideoCall', callerId, callId);
+  async rejectVideoCall(callId: string) {
+    return this.requireConnection().invoke('RejectVideoCall', callId);
   }
 
-  async endVideoCall(otherUserId: string, callId: string) {
-    return this.hubConnection?.invoke('EndVideoCall', otherUserId, callId);
+  async endVideoCall(callId: string) {
+    return this.requireConnection().invoke('EndVideoCall', callId);
+  }
+
+  private requireConnection() {
+    if (this.hubConnection?.state !== HubConnectionState.Connected) {
+      throw new Error('Not connected to the presence hub.');
+    }
+    return this.hubConnection;
   }
 }

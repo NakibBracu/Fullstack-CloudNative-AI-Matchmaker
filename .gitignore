@@ -45,8 +45,7 @@ jitsi/certs/
 # ignore dev.sh
 dev.sh
 
-#jitsi issue
-docker-composelocal.yml
+#jitsi local file (jitsi/docker-compose.dev.yml) is covered by the docker-compose.dev.yml pattern above
 
 # exclude keys folder
 keys

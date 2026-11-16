@@ -34,6 +34,7 @@ export class VideoCallComponent implements AfterViewInit, OnDestroy {
   private toastr = inject(ToastService);
   private zone = inject(NgZone);
   private isDestroyed = false;
+  private hasEnded = false;
 
   private loadJitsiScript(): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -77,9 +78,13 @@ export class VideoCallComponent implements AfterViewInit, OnDestroy {
       isVideoMuted = true;
     }
 
+    // The server already gives a lowercase letters-and-digits name; it must stay exactly
+    // that, because the Jitsi token's "room" claim is checked against it.
     const safeRoomName = call.roomName.replace(/[^a-zA-Z0-9]/g, '');
     this.jitsiApi = new JitsiMeetExternalAPI(environment.jitsiUrl, {
       roomName: safeRoomName,
+      // Our per-room token (Jitsi JWT auth). Omitted while auth is off on the server.
+      ...(call.jitsiToken ? { jwt: call.jitsiToken } : {}),
       width: '100%',
       height: '100%',
       parentNode: this.jitsiContainer.nativeElement,
@@ -89,10 +94,7 @@ export class VideoCallComponent implements AfterViewInit, OnDestroy {
     });
 
     this.jitsiApi.addEventListener('readyToClose', () => {
-      this.zone.run(() => {
-        this.closeMeeting();
-        this.callEnded.emit();
-      });
+      this.zone.run(() => this.finish());
     });
 
     // Native detection for when the recipient enters the Jitsi room
@@ -105,10 +107,16 @@ export class VideoCallComponent implements AfterViewInit, OnDestroy {
 
   hangup(): void {
     this.jitsiApi?.executeCommand('hangup');
-    setTimeout(() => {
-      this.closeMeeting();
-      this.callEnded.emit();
-    }, 500);
+    // Fallback in case Jitsi never fires readyToClose
+    setTimeout(() => this.finish(), 500);
+  }
+
+  /** readyToClose and the hangup fallback can both fire; only tell the app once. */
+  private finish(): void {
+    if (this.hasEnded) return;
+    this.hasEnded = true;
+    this.closeMeeting();
+    this.callEnded.emit();
   }
 
   closeMeeting(): void {

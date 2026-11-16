@@ -9,6 +9,7 @@ import { PresenceService } from '../core/services/presence-service';
 import { VideoCallService } from '../core/services/video-call-service';
 import { AccountService } from '../core/services/account-service';
 import { IncomingVideoCall, VideoCall } from '../types/video-call';
+import { ToastService } from '../core/services/toast-service';
 
 @Component({
   selector: 'app-root',
@@ -23,6 +24,7 @@ export class App implements OnInit {
   protected presenceService = inject(PresenceService);
   protected videoCallService = inject(VideoCallService);
   protected accountService = inject(AccountService);
+  private toast = inject(ToastService);
 
   ngOnInit() {
     const savedTheme = localStorage.getItem('theme') || 'light';
@@ -38,55 +40,52 @@ export class App implements OnInit {
   }
 
   async acceptCall(call: IncomingVideoCall) {
+    const currentUser = this.accountService.currentUser();
+    if (!currentUser) return;
+    this.presenceService.incomingVideoCall.set(null);
+
     try {
-      await this.presenceService.acceptVideoCall(call.callerId, call.callId);
-      const currentUser = this.accountService.currentUser();
-      if (!currentUser) return;
+      // The server checks this call really is ringing for us, then hands back
+      // the room and our own Jitsi token for it.
+      const join = await this.presenceService.acceptVideoCall(call.callId);
 
       const videoCall: VideoCall = {
         callId: call.callId,
-        roomName: call.roomName,
+        roomName: join.roomName,
+        jitsiToken: join.jitsiToken,
         callerId: call.callerId,
         callerDisplayName: call.callerDisplayName,
         recipientId: currentUser.id,
       };
 
       this.videoCallService.setActiveCall(videoCall);
-      this.presenceService.incomingVideoCall.set(null);
     } catch (error) {
       console.error('Unable to accept video call:', error);
+      this.toast.info('This call is no longer available.');
     }
   }
 
   async rejectCall(call: IncomingVideoCall) {
+    this.presenceService.incomingVideoCall.set(null);
     try {
-      await this.presenceService.rejectVideoCall(call.callerId, call.callId);
-      this.presenceService.incomingVideoCall.set(null);
+      await this.presenceService.rejectVideoCall(call.callId);
     } catch (error) {
       console.error('Unable to reject video call:', error);
     }
   }
 
   async endVideoCall(call: VideoCall) {
+    // Close our side first so the UI never hangs on a slow or failed hub call.
+    this.presenceService.outboundVideoCall.set(null);
+    this.videoCallService.setActiveCall(null);
     try {
-      const currentUserId = this.accountService.currentUser()?.id;
-      const otherUserId = call.callerId === currentUserId ? call.recipientId : call.callerId;
-      if (!otherUserId) return;
-
-      await this.presenceService.endVideoCall(otherUserId, call.callId);
+      await this.presenceService.endVideoCall(call.callId);
     } catch (error) {
       console.error('Unable to end video call:', error);
     }
-    this.videoCallService.setActiveCall(null);
   }
 
-  async cancelOutboundCall(call: any) {
-    try {
-      await this.presenceService.endVideoCall(call.recipientId, call.callId);
-    } catch (error) {
-      console.error(error);
-    }
-    this.presenceService.outboundVideoCall.set(null);
-    this.videoCallService.setActiveCall(null);
+  async cancelOutboundCall(call: VideoCall) {
+    await this.endVideoCall(call);
   }
 }

@@ -252,6 +252,12 @@ builder.Services.Configure<BrevoSettings>(
 builder.Services.AddHttpClient<IEmailSender, BrevoEmailSender>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<PresenceTracker>();
+// Video calls: server-side call records, ring timeout, and per-room Jitsi tokens
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<VideoCallTracker>();
+builder.Services.AddHostedService<VideoCallTimeoutService>();
+builder.Services.Configure<JitsiSettings>(builder.Configuration.GetSection("Jitsi"));
+builder.Services.AddSingleton<IJitsiTokenService, JitsiTokenService>();
 builder.Services.AddSingleton<AccountMetrics>();//added custom metics to monitor in graphana
 // Register your generator
 builder.Services.AddScoped<IVoucherGeneratorService, QuestPdfVoucherService>();

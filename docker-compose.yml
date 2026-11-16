@@ -1,6 +1,8 @@
-# Add this include block at the very top of your root docker-compose.yml
+# Jitsi stack. Production uses ./jitsi/docker-compose.yml (the default).
+# Locally, dev.sh sets JITSI_COMPOSE_FILE=./jitsi/docker-compose.dev.yml, whose
+# network block matches the one below, so you no longer swap file contents by hand.
 include:
-  - path: ./jitsi/docker-compose.yml
+  - path: ${JITSI_COMPOSE_FILE:-./jitsi/docker-compose.yml}
     env_file: ./jitsi/.env
 
 services:

@@ -104,28 +104,28 @@ export class MemberMessages implements OnInit, OnDestroy {
       return;
     }
 
+    // 1. The API records the call (VIP, online and busy checks) and gives us our Jitsi token.
+    //    Its 400 messages ("busy", "offline", ...) are shown by the error interceptor.
     this.videoCallService.startCall(recipientId).subscribe({
       next: async (call) => {
         try {
-          // Sent via global PresenceHub
-          await this.presenceService.sendVideoCallInvitation(
-            call.recipientId,
-            call.callId,
-            call.roomName,
-          );
+          // 2. Ring the recipient through the PresenceHub
+          await this.presenceService.sendVideoCallInvitation(call.callId);
 
-          // 1. Put Caller into Jitsi immediately
-          this.videoCallService.setActiveCall(call);
-
-          // 2. Trigger the Calling Overlay to hide the empty room
-          this.presenceService.outboundVideoCall.set(call);
+          // 3. Put the caller into Jitsi now, behind the "Calling..." overlay
+          this.presenceService.startOutgoingCall(call);
         } catch (error: any) {
           this.videoCallService.setActiveCall(null);
           this.presenceService.outboundVideoCall.set(null);
+          // Free the server's call record so we don't look "busy" (no-op if already gone).
+          this.presenceService.endVideoCall(call.callId).catch(() => {});
+
           if (error.message?.includes('VIP_REQUIRED')) {
             this.toastr.info(
               'You need an active VIP subscription to make video calls. Please upgrade!',
             );
+          } else if (error.message?.includes('offline')) {
+            this.toastr.warning('This user is currently offline.');
           } else {
             this.toastr.error('Unable to send video call invitation.');
           }
