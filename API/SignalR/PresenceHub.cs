@@ -13,8 +13,12 @@ namespace API.SignalR
         // ============================================================
         public override async Task OnConnectedAsync()
         {
-            await presenceTracker.UserConnected(GetUserId(), Context.ConnectionId);
-            await Clients.Others.SendAsync("UserOnline", GetUserId());
+            // Only announce the first connection; a second tab/device isn't news to anyone.
+            var cameOnline = await presenceTracker.UserConnected(GetUserId(), Context.ConnectionId);
+            if (cameOnline)
+            {
+                await Clients.Others.SendAsync("UserOnline", GetUserId());
+            }
 
             var currentUsers = await presenceTracker.GetOnlineUsers();
             await Clients.Caller.SendAsync("GetOnlineUsers", currentUsers);
@@ -22,8 +26,12 @@ namespace API.SignalR
 
         public override async Task OnDisconnectedAsync(Exception? exception)
         {
-            await presenceTracker.UserDisconnected(GetUserId(), Context.ConnectionId);
-            await Clients.Others.SendAsync("UserOffline", GetUserId());
+            // Only announce when the last tab/device closes; otherwise the user is still online.
+            var wentOffline = await presenceTracker.UserDisconnected(GetUserId(), Context.ConnectionId);
+            if (wentOffline)
+            {
+                await Clients.Others.SendAsync("UserOffline", GetUserId());
+            }
 
             var currentUsers = await presenceTracker.GetOnlineUsers();
             await Clients.Caller.SendAsync("GetOnlineUsers", currentUsers);

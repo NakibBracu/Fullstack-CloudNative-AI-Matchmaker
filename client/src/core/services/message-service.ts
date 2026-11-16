@@ -148,63 +148,7 @@ export class MessageService {
   }
 
 
-  // =====================================================
-  // VIDEO CALL SIGNALR METHODS
-  // =====================================================
-
-  sendVideoCallInvitation(
-    recipientId: string,
-    callId: string,
-    roomName: string
-  ) {
-
-    return this.hubConnection?.invoke(
-      'SendVideoCallInvitation',
-      recipientId,
-      callId,
-      roomName
-    );
-  }
-
-
-  acceptVideoCall(
-    callerId: string,
-    callId: string
-  ) {
-
-    return this.hubConnection?.invoke(
-      'AcceptVideoCall',
-      callerId,
-      callId
-    );
-  }
-
-
-  rejectVideoCall(
-    callerId: string,
-    callId: string
-  ) {
-
-    return this.hubConnection?.invoke(
-      'RejectVideoCall',
-      callerId,
-      callId
-    );
-  }
-
-
-  endVideoCall(
-    otherUserId: string,
-    callId: string
-  ) {
-
-    return this.hubConnection?.invoke(
-      'EndVideoCall',
-      otherUserId,
-      callId
-    );
-  }
-
+  // Video call signaling lives in PresenceService (PresenceHub), not here.
 
   deleteMessage(id: string) {
 

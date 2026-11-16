@@ -45,7 +45,10 @@ export class PresenceService {
 
     // PRESENCE
     this.hubConnection.on('UserOnline', userId => {
-      this.zone.run(() => { this.onlineUsers.update(users => [...users, userId]); });
+      // Guard against duplicates (e.g. a UserOnline arriving after GetOnlineUsers already listed them)
+      this.zone.run(() => {
+        this.onlineUsers.update(users => users.includes(userId) ? users : [...users, userId]);
+      });
     });
 
     this.hubConnection.on('UserOffline', userId => {
