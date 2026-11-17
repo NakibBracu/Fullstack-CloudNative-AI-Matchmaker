@@ -19,8 +19,7 @@ namespace API.Controllers
     public class PaymentController(IPaymentService paymentService,
         IPublishEndpoint publishEndpoint,
         IConfiguration config,
-        IUnitOfWork uow, ITokenService tokenService,
-        UserManager<AppUser> userManager,
+        IUnitOfWork uow,
         IBackgroundJobClient backgroundJobClient
         ) : BaseApiController
     {
@@ -76,19 +75,12 @@ namespace API.Controllers
             // 2. Commit the outbox message to SQLite (Required)
             await dbContext.SaveChangesAsync();
 
-            var transaction = await uow.PaymentRepository.GetByTranIdAsync(response.TransactionId);
-            if (transaction == null) return BadRequest("Transaction not found");
-
-            var user = await userManager.FindByIdAsync(transaction.UserId);
-            if (user == null) return Unauthorized();
-
-            //removed to consumer after successfull payment totally handled by MassTransit consumer , then we sent e-mail
-            //backgroundJobClient.Enqueue<PaymentEmailJob>(
-            //    job => job.SendPaymentSuccessWithVoucherAsync(user.Id, transaction.TranId));
-
-            var token = await tokenService.CreateToken(user);
+            // The payment itself is verified with SSLCommerz by PaymentCallbackConsumer, which also sends the
+            // voucher email. SECURITY: never put a login token in this redirect. This endpoint is anonymous,
+            // so minting one here would let anyone who knows a tran_id sign in as its owner. The user's
+            // session comes back from their own HttpOnly cookies when the Angular app loads.
             var frontendUrl = config["FrontendUrl"];
-            var html = $"<meta http-equiv='refresh' content='0;url={frontendUrl}/payment-result?status=success&token={token}'>";
+            var html = $"<meta http-equiv='refresh' content='0;url={frontendUrl}/payment-result?status=success'>";
 
             return Content(html, "text/html");
         }
@@ -99,26 +91,11 @@ namespace API.Controllers
         {
             await paymentService.HandleFailedOrCancelledPaymentAsync(form, "FAILED");
 
-            string tranId = form["tran_id"]!;
             string error = !string.IsNullOrEmpty(form["error"]) ? form["error"].ToString() : "declined";
             var frontendUrl = config["FrontendUrl"];
 
-            string tokenParam = string.Empty;
-            if (!string.IsNullOrEmpty(tranId))
-            {
-                var transaction = await uow.PaymentRepository.GetByTranIdAsync(tranId);
-                if (transaction != null)
-                {
-                    var user = await userManager.FindByIdAsync(transaction.UserId);
-                    if (user != null)
-                    {
-                        var token = await tokenService.CreateToken(user);
-                        tokenParam = $"&token={token}";
-                    }
-                }
-            }
-
-            var html = $"<meta http-equiv='refresh' content='0;url={frontendUrl}/payment-result?status=failed&reason={Uri.EscapeDataString(error)}{tokenParam}'>";
+            // SECURITY: no login token in the redirect (see PaymentSuccess).
+            var html = $"<meta http-equiv='refresh' content='0;url={frontendUrl}/payment-result?status=failed&reason={Uri.EscapeDataString(error)}'>";
             return Content(html, "text/html");
         }
 
@@ -128,26 +105,10 @@ namespace API.Controllers
         {
             await paymentService.HandleFailedOrCancelledPaymentAsync(form, "CANCELLED");
 
-            string tranId = form["tran_id"]!;
             var frontendUrl = config["FrontendUrl"];
 
-            string tokenParam = string.Empty;
-            if (!string.IsNullOrEmpty(tranId))
-            {
-                var transaction = await uow.PaymentRepository.GetByTranIdAsync(tranId);
-                if (transaction != null)
-                {
-                    var user = await userManager.FindByIdAsync(transaction.UserId);
-                    if (user != null)
-                    {
-                        var token = await tokenService.CreateToken(user);
-                        tokenParam = $"?token={token}";
-                    }
-                }
-            }
-
-            var separator = string.IsNullOrEmpty(tokenParam) ? string.Empty : tokenParam.Replace("?", "&");
-            var html = $"<meta http-equiv='refresh' content='0;url={frontendUrl}/payment-result?status=cancelled{separator}'>";
+            // SECURITY: no login token in the redirect (see PaymentSuccess).
+            var html = $"<meta http-equiv='refresh' content='0;url={frontendUrl}/payment-result?status=cancelled'>";
             return Content(html, "text/html");
         }
 

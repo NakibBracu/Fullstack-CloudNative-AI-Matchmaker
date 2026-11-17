@@ -87,6 +87,18 @@
                   </div>
                 </td>
                 <td>
+                  <div class="flex flex-wrap items-center gap-2">
+                  <!-- Voucher: only for SUCCESS (the API enforces this too) -->
+                  @if (tx.status === 'SUCCESS') {
+                    <button (click)="downloadVoucher(tx)" class="btn btn-xs btn-outline btn-primary"
+                      [disabled]="downloadingVoucherId() === tx.tranId">
+                      @if (downloadingVoucherId() === tx.tranId) {
+                        <span class="loading loading-spinner loading-xs"></span>
+                      }
+                      Download Voucher
+                    </button>
+                  }
+
                   <!-- Refund Action Logic -->
                   @if (tx.isRefundable) {
                     <button (click)="requestRefund(tx)" class="btn btn-xs btn-outline btn-error">
@@ -96,9 +108,10 @@
                     <span class="text-xs text-warning font-semibold">Refund Pending</span>
                   } @else if (tx.refundStatus) {
                     <span class="text-xs text-neutral">Refund: {{ tx.refundStatus }}</span>
-                  } @else {
+                  } @else if (tx.status !== 'SUCCESS') {
                     <span class="text-xs text-base-content/50">-</span>
                   }
+                  </div>
                 </td>
               </tr>
             }

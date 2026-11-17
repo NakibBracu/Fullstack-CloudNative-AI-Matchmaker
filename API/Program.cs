@@ -316,12 +316,15 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         {
             var accessToken = context.Request.Cookies["AccessToken"];
 
-            if (string.IsNullOrEmpty(accessToken))
+            // SECURITY: only SignalR hubs may send the token in the URL (WebSockets can't always use
+            // cookies or headers). Everywhere else a URL token is ignored, because URLs leak into logs,
+            // browser history and Referer headers.
+            if (string.IsNullOrEmpty(accessToken) &&
+                context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
             {
                 accessToken = context.Request.Query["access_token"];
             }
 
-            // Apply token to ALL paths, not just SignalR hubs
             if (!string.IsNullOrEmpty(accessToken))
             {
                 context.Token = accessToken;

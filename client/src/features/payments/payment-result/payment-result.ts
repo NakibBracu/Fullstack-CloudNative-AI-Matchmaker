@@ -1,6 +1,5 @@
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AccountService } from '../../../core/services/account-service';
 
 @Component({
   selector: 'app-payment-result',
@@ -10,7 +9,6 @@ import { AccountService } from '../../../core/services/account-service';
 })
 export class PaymentResult {
 private route = inject(ActivatedRoute);
-private accountService = inject(AccountService); // Inject AccountService
   
   status = '';
   reason = '';
@@ -20,12 +18,8 @@ private accountService = inject(AccountService); // Inject AccountService
     this.route.queryParams.subscribe(params => {
       this.status = params['status'] || 'cancelled';
       this.reason = params['reason'] || 'Unknown error';
-
-      // --- NEW: Intercept the token and restore the session ---
-      const token = params['token'];
-      if (token) {
-        this.accountService.setCurrentUserFromExternalAuth(token);
-      }
+      // The session is restored from the HttpOnly cookies when the app starts.
+      // The API no longer puts a login token in this URL (that was a security hole).
     });
   }
 }

@@ -48,4 +48,13 @@ export class PaymentService {
 
     return this.http.post(`${this.baseUrl}payment/request-refund`, payload, { headers });
   }
+
+  // Voucher PDF for one of the user's own SUCCESS payments. The API checks login, ownership
+  // and status; the login cookie is sent automatically by the jwt interceptor.
+  downloadVoucher(tranId: string) {
+    return this.http.get(
+      `${this.baseUrl}report/payments/${encodeURIComponent(tranId)}/voucher`,
+      { responseType: 'blob' },
+    );
+  }
 }

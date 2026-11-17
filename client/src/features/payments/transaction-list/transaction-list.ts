@@ -46,6 +46,9 @@ export class TransactionList implements OnInit, OnDestroy, AfterViewInit {
   refundReason: string = '';
   isSubmittingRefund: boolean = false;
 
+  // TranId of the voucher currently downloading (shows a spinner, blocks double clicks)
+  protected downloadingVoucherId = signal<string | null>(null);
+
   ngOnInit(): void {
     this.loadTransactions();
 
@@ -109,6 +112,28 @@ export class TransactionList implements OnInit, OnDestroy, AfterViewInit {
 
   ngOnDestroy(): void {
     this.searchSubscription?.unsubscribe();
+  }
+
+  // --- Voucher download ---
+
+  downloadVoucher(tx: TransactionHistoryDto) {
+    if (this.downloadingVoucherId()) return;
+    this.downloadingVoucherId.set(tx.tranId);
+
+    this.paymentService.downloadVoucher(tx.tranId).subscribe({
+      next: (pdf) => {
+        // Hand the PDF to the browser as a normal file download
+        const url = URL.createObjectURL(pdf);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Voucher_${tx.tranId}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+        this.downloadingVoucherId.set(null);
+      },
+      // The global error interceptor already shows the toast; just reset the button
+      error: () => this.downloadingVoucherId.set(null),
+    });
   }
 
   // --- Modal & Refund Logic ---
