@@ -616,10 +616,10 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by (gender) (members_registered_total)",
-                        "instant": false,
-                        "legendFormat": "__auto",
-                        "range": true
+                        "expr": "sum by (gender) (members_current)",
+                        "instant": true,
+                        "legendFormat": "{{gender}}",
+                        "range": false
                       },
                       "version": "v0"
                     },
@@ -628,17 +628,7 @@
                 }
               ],
               "queryOptions": {},
-              "transformations": [
-                {
-                  "group": "labelsToFields",
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "mode": "columns"
-                    }
-                  }
-                }
-              ]
+              "transformations": []
             }
           },
           "description": "",

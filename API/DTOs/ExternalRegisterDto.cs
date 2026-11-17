@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using API.Helpers;
 
 namespace API.DTOs
 {
@@ -15,6 +16,7 @@ namespace API.DTOs
         public string DisplayName { get; set; } = null!;
 
         [Required]
+        [RegularExpression(Genders.ValidationPattern, ErrorMessage = Genders.ValidationMessage)]
         public string Gender { get; set; } = null!;
 
         [Required]

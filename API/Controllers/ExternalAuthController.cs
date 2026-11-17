@@ -124,7 +124,10 @@ namespace API.Controllers
                     Gender = dto.Gender,
                     City = dto.City,
                     Country = dto.Country,
-                    DateOfBirth = dto.DateOfBirth
+                    DateOfBirth = dto.DateOfBirth,
+                    // Without these, Google signups were stored as 0001-01-01 ("member since year 1").
+                    Created = DateTime.UtcNow,
+                    LastActive = DateTime.UtcNow
                 }
             };
 

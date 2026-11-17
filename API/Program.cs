@@ -472,6 +472,11 @@ if (!builder.Environment.IsDevelopment())
 
 var app = builder.Build();
 
+// Create AccountMetrics now. It's a lazily-built singleton, so otherwise its observable
+// gauges (members_current, members_registered_by_month) don't exist, and the Grafana
+// panels stay empty, until the first request that hits an account controller.
+app.Services.GetRequiredService<AccountMetrics>();
+
 /*
  If your API is hosted behind Nginx, Docker, or 
 Cloudflare, context.Connection.RemoteIpAddress
