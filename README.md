@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=kHHaPVGWOpw" title="Watch the animated walkthrough on YouTube">
-    <img src="https://img.youtube.com/vi/kHHaPVGWOpw/hqdefault.jpg" alt="Animated walkthrough of the whole app" width="720">
+    <img src="docs/images/animated-walkthrough-thumbnail.png" alt="Animated walkthrough of the whole app" width="720">
   </a>
   <br>
   <strong>▶️ <a href="https://www.youtube.com/watch?v=kHHaPVGWOpw">Watch the 5-minute animated walkthrough</a></strong> · <a href="#-demo-videos">all videos</a>
