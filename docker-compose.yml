@@ -199,7 +199,7 @@ services:
   # 7. REVERSE PROXY (Nginx)
   # ==========================================
   nginx:
-    image: nginx:alpine
+    image: nginx:1.31.9-alpine
     container_name: matchmaking-nginx
     ports:
       - "80:80"

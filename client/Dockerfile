@@ -15,7 +15,7 @@ RUN npm run build -- --configuration=production
 # ==========================================
 # STAGE 2: Serve (Nginx)
 # ==========================================
-FROM nginx:alpine
+FROM nginx:1.31.9-alpine
 WORKDIR /usr/share/nginx/html
 
 # Remove default Nginx static assets
