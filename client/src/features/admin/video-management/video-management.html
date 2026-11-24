@@ -1,0 +1,131 @@
+<div class="grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
+  <!-- Add / edit form -->
+  <form class="card bg-base-100 shadow-sm h-fit" (ngSubmit)="save()" #f="ngForm">
+    <div class="card-body gap-3">
+      <h2 class="card-title">{{ editingId() ? 'Edit video' : 'Add video' }}</h2>
+
+      <label class="floating-label">
+        <span>YouTube link or video id</span>
+        <input
+          class="input w-full"
+          name="youTubeUrl"
+          [(ngModel)]="form.youTubeUrl"
+          required
+          maxlength="300"
+          placeholder="https://youtu.be/…"
+        />
+      </label>
+      <p class="text-xs opacity-60 -mt-1">Unlisted videos work too. Paste the Share link from YouTube Studio.</p>
+
+      <label class="floating-label">
+        <span>Title</span>
+        <input class="input w-full" name="title" [(ngModel)]="form.title" required minlength="2" maxlength="300" placeholder="Title" />
+      </label>
+
+      <label class="floating-label">
+        <span>Description (optional)</span>
+        <textarea
+          class="textarea w-full"
+          name="description"
+          [(ngModel)]="form.description"
+          maxlength="5000"
+          rows="3"
+          placeholder="Description (optional)"
+        ></textarea>
+      </label>
+
+      <div class="flex items-center gap-4">
+        <label class="floating-label w-28">
+          <span>Order</span>
+          <input class="input w-full" type="number" name="displayOrder" [(ngModel)]="form.displayOrder" min="0" max="10000" />
+        </label>
+        <label class="label cursor-pointer gap-2">
+          <input type="checkbox" class="toggle toggle-primary" name="isPublished" [(ngModel)]="form.isPublished" />
+          <span>Published</span>
+        </label>
+      </div>
+
+      <div class="card-actions justify-end mt-2">
+        @if (editingId()) {
+          <button type="button" class="btn btn-ghost" (click)="cancelEdit()">Cancel</button>
+        }
+        <button type="submit" class="btn btn-primary" [disabled]="f.invalid || saving()">
+          @if (saving()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          {{ editingId() ? 'Save changes' : 'Add video' }}
+        </button>
+      </div>
+    </div>
+  </form>
+
+  <!-- List -->
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <div class="flex items-center justify-between">
+        <h2 class="card-title">Demo videos ({{ videos().length }})</h2>
+        <a href="/demos" target="_blank" class="btn btn-sm btn-ghost">View public page ↗</a>
+      </div>
+
+      @if (videos().length === 0) {
+        <p class="opacity-60 py-6 text-center">No videos yet. Add the first one on the left.</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Video</th>
+                <th>Status</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (video of videos(); track video.id) {
+                <tr [class.bg-base-200]="editingId() === video.id">
+                  <td>{{ video.displayOrder }}</td>
+                  <td>
+                    <div class="flex items-center gap-3">
+                      <img
+                        [src]="videoService.thumbnailUrl(video.youTubeVideoId)"
+                        [alt]="video.title"
+                        class="w-28 aspect-video object-cover rounded"
+                        loading="lazy"
+                      />
+                      <div class="min-w-0">
+                        <div class="font-medium">{{ video.title }}</div>
+                        <a
+                          class="text-xs link opacity-60"
+                          [href]="videoService.watchUrl(video.youTubeVideoId)"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >{{ video.youTubeVideoId }}</a
+                        >
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="badge cursor-pointer"
+                      [class.badge-success]="video.isPublished"
+                      [class.badge-ghost]="!video.isPublished"
+                      (click)="togglePublished(video)"
+                      title="Click to toggle"
+                    >
+                      {{ video.isPublished ? 'Published' : 'Hidden' }}
+                    </button>
+                  </td>
+                  <td class="text-right whitespace-nowrap">
+                    <button type="button" class="btn btn-xs btn-ghost" (click)="edit(video)">Edit</button>
+                    <button type="button" class="btn btn-xs btn-ghost text-error" (click)="remove(video)">Delete</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+</div>

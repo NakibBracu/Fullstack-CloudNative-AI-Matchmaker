@@ -52,6 +52,7 @@ export const routes: Routes = [
     ],
   },
   
+  { path: 'demos', loadComponent: () => import('../features/demos/demos').then(c => c.Demos), title: 'Demo videos' },
   { path: 'learn-more', loadComponent: () => import('../learn-more/learn-more').then(c => c.LearnMore) },
   { path: 'change-password', loadComponent: () => import('../change-password/change-password').then(c => c.ChangePassword), canActivate: [authGuard] },
   { path: 'setup-mfa', loadComponent: () => import('../features/account/setup-mfa/setup-mfa').then(c => c.SetupMfa), canActivate: [authGuard] },

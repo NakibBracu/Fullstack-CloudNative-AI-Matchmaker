@@ -27,6 +27,9 @@ namespace API.Data
 
         // Add property
         public IRefundRepository RefundRepository => _refundRepository ??= new RefundRepository(context);
+
+        private IDemoVideoRepository? _demoVideoRepository;
+        public IDemoVideoRepository DemoVideoRepository => _demoVideoRepository ??= new DemoVideoRepository(context);
         public async Task<bool> Complete()
         {
             try

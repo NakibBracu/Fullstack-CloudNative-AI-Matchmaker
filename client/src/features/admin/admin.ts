@@ -5,13 +5,14 @@ import { PhotoManagement } from "./photo-management/photo-management";
 import { SupportManagement } from './support-management/support-management';
 import { RefundManagementComponent } from './refund-management/refund-management';
 import { AdminDashboard } from './admin-dashboard/admin-dashboard';
+import { VideoManagement } from './video-management/video-management';
 // Import your new component
 
 
 @Component({
   selector: 'app-admin',
   // Add it to the imports array
-  imports: [UserManagement, PhotoManagement, SupportManagement, RefundManagementComponent, AdminDashboard],
+  imports: [UserManagement, PhotoManagement, SupportManagement, RefundManagementComponent, AdminDashboard, VideoManagement],
   templateUrl: './admin.html',
   styleUrl: './admin.css'
 })
@@ -24,7 +25,8 @@ export class Admin implements OnInit{
     {label: 'Photo moderation', value: 'photos'},
     {label: 'User management', value: 'roles'},
     {label: 'Support tickets', value: 'support'},
-    {label: 'Refunds', value: 'refunds'} // <-- ADDED TAB
+    {label: 'Refunds', value: 'refunds'}, // <-- ADDED TAB
+    {label: 'Demo videos', value: 'videos'}
   ]
 
   ngOnInit(): void {

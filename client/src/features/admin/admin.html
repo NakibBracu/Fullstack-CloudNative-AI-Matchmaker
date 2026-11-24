@@ -8,7 +8,8 @@
             (tab.value === 'dashboard' ||
               tab.value === 'roles' ||
               tab.value === 'support' ||
-              tab.value === 'refunds') &&
+              tab.value === 'refunds' ||
+              tab.value === 'videos') &&
             !accountService.currentUser()?.roles?.includes('Admin')
           "
           [class.tab-active]="activeTab === tab.value"
@@ -40,4 +41,8 @@
 
 @if (activeTab === 'refunds') {
   <app-refund-management />
+}
+
+@if (activeTab === 'videos') {
+  <app-video-management />
 }

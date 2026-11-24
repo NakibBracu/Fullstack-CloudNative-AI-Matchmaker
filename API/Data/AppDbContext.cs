@@ -44,6 +44,14 @@ public class AppDbContext : IdentityDbContext<AppUser>
             .HasIndex(t => t.TicketNumber)
             .IsUnique();
 
+        modelBuilder.Entity<DemoVideo>(b =>
+        {
+            b.Property(x => x.Title).HasMaxLength(300);
+            b.Property(x => x.Description).HasMaxLength(5000);
+            b.Property(x => x.YouTubeVideoId).HasMaxLength(11);
+            b.HasIndex(x => new { x.IsPublished, x.DisplayOrder });
+        });
+
         // Existing PaymentTransaction Configuration
         modelBuilder.Entity<PaymentTransaction>(b =>
         {
@@ -170,6 +178,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
     public DbSet<UserLoginHistory> UserLoginHistories => Set<UserLoginHistory>();
     public DbSet<SupportTicket> SupportTickets { get; set; }
     public DbSet<RefundTicket> RefundTickets { get; set; }
+    public DbSet<DemoVideo> DemoVideos { get; set; }
     public DbSet<ProcessedWebhook> ProcessedWebhooks { get; set; } = null!;
     public DbSet<OtpRecord> OtpRecords { get; set; }
     public DbSet<OtpRateLimit> OtpRateLimits { get; set; }

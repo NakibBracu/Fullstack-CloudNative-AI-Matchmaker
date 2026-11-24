@@ -10,6 +10,7 @@
         ISupportTicketRepository SupportTicketRepository { get; }
         // Add this line
         IRefundRepository RefundRepository { get; }
+        IDemoVideoRepository DemoVideoRepository { get; }
         Task<bool> Complete();
 
         bool HasChanges();
