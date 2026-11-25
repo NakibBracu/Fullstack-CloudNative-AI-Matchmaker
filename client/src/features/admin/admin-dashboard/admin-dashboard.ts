@@ -1,5 +1,6 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { AdminService } from '../../../core/services/admin-service';
+import { PresenceService } from '../../../core/services/presence-service';
 import { AdminUserSummary } from '../../../types/AdminUserSummary';
 import { DatePipe, CurrencyPipe } from '@angular/common'; 
 import { AdminStats } from '../../../types/adminStats';
@@ -21,6 +22,12 @@ export class AdminDashboard implements OnInit {
   summaryData = signal<AdminUserSummary[]>([]);
   nextCursor = signal<string | null>(null);
   dashboardStats = signal<AdminStats | null>(null);
+
+  // Live traffic from the presence hub. The stats HTTP call only takes a snapshot, and on a
+  // page refresh it runs before this tab's hub connection is back, so it would report 0.
+  private presenceService = inject(PresenceService);
+  onlineCount = computed(() => this.presenceService.onlineUsers().length);
+  offlineCount = computed(() => Math.max(0, (this.dashboardStats()?.totalUsers ?? 0) - this.onlineCount()));
 
   startDate = signal<string>('');
   endDate = signal<string>('');
