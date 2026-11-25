@@ -74,9 +74,11 @@ public class MemberRepository(AppDbContext context) : IMemberRepository
                 var cursorRev = decimal.Parse(parts[0]);
                 var cursorId = parts[1];
 
-                // Fetch records with less revenue, OR same revenue but a "greater" string ID to break the tie
+                // Fetch records with less revenue, OR same revenue but a "greater" string ID to break the tie.
+                // "<=" instead of "==" on purpose: on SQLite, EF sends the decimal as TEXT ('0.0') and a plain
+                // SQL "=" against the view's numeric column is always false. "<"/"<=" go through ef_compare.
                 query = query.Where(x => x.VideoCallRevenue < cursorRev ||
-                                        (x.VideoCallRevenue == cursorRev && x.UserId.CompareTo(cursorId) > 0));
+                                        (x.VideoCallRevenue <= cursorRev && x.UserId.CompareTo(cursorId) > 0));
             }
             query = query.OrderByDescending(x => x.VideoCallRevenue).ThenBy(x => x.UserId);
         }
