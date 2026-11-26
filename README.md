@@ -5,7 +5,7 @@
     <img src="docs/images/animated-walkthrough-thumbnail.png" alt="Animated walkthrough of the whole app" width="720">
   </a>
   <br>
-  <strong>▶️ <a href="https://www.youtube.com/watch?v=kHHaPVGWOpw">Watch the 5-minute animated walkthrough</a></strong> · <a href="#-demo-videos">all videos</a>
+  <strong>▶️ <a href="https://www.youtube.com/watch?v=kHHaPVGWOpw">Watch the 5-minute animated walkthrough</a></strong> · <a href="https://www.youtube.com/playlist?list=PLIj4d-5UFACk">full YouTube playlist</a> · <a href="#-demo-videos">all videos</a>
   <br><br>
   🌐 <strong>Live demo:</strong> <a href="https://matchmakingcloudnative.shop">matchmakingcloudnative.shop</a> <em>(available until December 2026)</em>
 </p>
@@ -41,6 +41,8 @@ A production-deployed matchmaking platform built with **ASP.NET Core 10** and **
 ---
 
 ## 🎬 Demo Videos
+
+📺 **[Full YouTube playlist](https://www.youtube.com/playlist?list=PLIj4d-5UFACk)**: every video for this project in one place.
 
 | Video | What it covers |
 |---|---|
