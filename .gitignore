@@ -49,3 +49,6 @@ dev.sh
 
 # exclude keys folder
 keys
+
+#exclude scripts attack locust
+docs/demo-slides/
