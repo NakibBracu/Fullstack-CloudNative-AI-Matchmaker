@@ -61,6 +61,7 @@ export const routes: Routes = [
   { path: 'server-error', loadComponent: () => import('../shared/errors/server-error/server-error').then(c => c.ServerError) },
   { path: 'terms', loadComponent: () => import('../shared/pages/terms/terms').then(c => c.Terms) },
   { path: 'privacy', loadComponent: () => import('../shared/pages/privacy/privacy').then(c => c.Privacy) },
+  { path: 'about', loadComponent: () => import('../shared/pages/about-developer/about-developer').then(c => c.AboutDeveloper), title: 'About the engineer' },
   { path: 'contact', loadComponent: () => import('../shared/pages/contact/contact').then(c => c.Contact) },
   { path: 'support/status/:ticketNumber', loadComponent: () => import('../shared/ticket-status/ticket-status').then(c => c.TicketStatus) },
   { path: '**', loadComponent: () => import('../shared/errors/not-found/not-found').then(c => c.NotFound) },

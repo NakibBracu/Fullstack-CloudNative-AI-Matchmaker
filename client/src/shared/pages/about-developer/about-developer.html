@@ -1,0 +1,123 @@
+<div class="min-h-screen bg-base-200 px-4 py-10 md:px-10">
+  <div class="max-w-5xl mx-auto flex flex-col gap-8">
+
+    <!-- Header -->
+    <section class="card bg-base-100 shadow-md">
+      <div class="card-body flex flex-col md:flex-row items-center gap-8">
+        @if (!photoFailed()) {
+          <img
+            [src]="photoUrl"
+            [alt]="name"
+            class="w-36 h-36 rounded-full object-cover ring ring-primary ring-offset-2 ring-offset-base-100 shrink-0"
+            (error)="photoFailed.set(true)"
+          />
+        } @else {
+          <div class="w-36 h-36 rounded-full bg-primary text-primary-content flex items-center justify-center text-4xl font-bold shrink-0">
+            {{ initials }}
+          </div>
+        }
+
+        <div class="text-center md:text-left">
+          <div class="badge badge-primary badge-outline mb-2">Built &amp; maintained by</div>
+          <h1 class="text-3xl md:text-4xl font-bold">{{ name }}</h1>
+          <p class="text-lg opacity-80 mt-1">Software Engineer &#64; Invincix (Singapore)</p>
+          <p class="mt-3 opacity-70 max-w-2xl">
+            Backend-focused .NET engineer building reliable, scalable systems for real-world business
+            problems. I work across ASP.NET Core, Angular, SQL Server, Docker, AWS, real-time systems,
+            authentication, observability and AI automation, and I like understanding systems end to end.
+            Based in Bangladesh, working remotely.
+          </p>
+
+          <div class="flex flex-wrap justify-center md:justify-start gap-2 mt-5">
+            @for (link of links; track link.url) {
+              <a class="btn btn-sm btn-outline" [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
+            }
+            <a class="btn btn-sm btn-outline" [href]="'mailto:' + email">Email</a>
+            <a class="btn btn-sm btn-primary" [href]="cvUrl" target="_blank" rel="noopener noreferrer">Download CV</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About this project -->
+    <section class="card bg-base-100 shadow-md">
+      <div class="card-body">
+        <h2 class="card-title text-2xl">About this project</h2>
+        <p class="opacity-80">
+          This matchmaking platform is a personal portfolio project that I architected, engineered and
+          deployed solo. Every part of it, from the AI matching and real-time messaging to payments,
+          security and observability, came from deliberate engineering decisions about scalability,
+          reliability and trade-offs.
+        </p>
+        <p class="opacity-80 mt-2">
+          The best way to see it is to use it: create an account, try the AI matches, send a message
+          or start a video call.
+        </p>
+        <ul class="list-disc list-inside mt-2 space-y-1 opacity-80">
+          @for (item of projectHighlights; track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+        <div class="card-actions mt-4">
+          @if (isLoggedIn()) {
+            <a class="btn btn-sm btn-primary" routerLink="/ai-matches">See your AI matches</a>
+          } @else {
+            <a class="btn btn-sm btn-primary" routerLink="/" [queryParams]="{ register: true }">Sign up and try it</a>
+          }
+          <a class="btn btn-sm btn-outline" routerLink="/demos">▶ Watch demo videos</a>
+          <a class="btn btn-sm btn-outline" [href]="playlistUrl" target="_blank" rel="noopener noreferrer">YouTube playlist</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid gap-8 md:grid-cols-2">
+      <!-- Experience -->
+      <section class="card bg-base-100 shadow-md">
+        <div class="card-body">
+          <h2 class="card-title text-2xl">Experience</h2>
+          <div>
+            <h3 class="font-semibold">Associate Consultant — Software Engineer</h3>
+            <p class="text-sm opacity-70">Invincix (Singapore) · 2024 – Present</p>
+            <ul class="list-disc list-inside mt-2 space-y-1 text-sm opacity-80">
+              <li>Full-stack enterprise apps with C#, .NET, REST APIs, SQL Server and Angular</li>
+              <li>Clean architecture, SOLID and dependency injection across services</li>
+              <li>Background services, async workflows and Redis caching</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Education -->
+      <section class="card bg-base-100 shadow-md">
+        <div class="card-body">
+          <h2 class="card-title text-2xl">Education</h2>
+          <div>
+            <h3 class="font-semibold">B.Sc. in Computer Science &amp; Engineering</h3>
+            <p class="text-sm opacity-70">BRAC University, Dhaka · 2018 – 2022</p>
+            <p class="text-sm opacity-80 mt-2">CGPA: 3.73 / 4.00</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Skills -->
+    <section class="card bg-base-100 shadow-md">
+      <div class="card-body">
+        <h2 class="card-title text-2xl">Skills &amp; Technologies</h2>
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 mt-2">
+          @for (group of skills; track group.title) {
+            <div>
+              <h3 class="font-semibold mb-2">{{ group.title }}</h3>
+              <div class="flex flex-wrap gap-2">
+                @for (skill of group.items; track skill) {
+                  <span class="badge badge-ghost">{{ skill }}</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
