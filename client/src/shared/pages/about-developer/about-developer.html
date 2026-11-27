@@ -29,6 +29,9 @@
           </p>
 
           <div class="flex flex-wrap justify-center md:justify-start gap-2 mt-5">
+            <a class="btn btn-sm btn-secondary portfolio-btn" [href]="portfolioLink" target="_blank" rel="noopener noreferrer">
+              ✨ View my portfolio
+            </a>
             @for (link of links; track link.url) {
               <a class="btn btn-sm btn-outline" [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
             }
@@ -53,7 +56,7 @@
           The best way to see it is to use it: create an account, try the AI matches, send a message
           or start a video call.
         </p>
-        <ul class="list-disc list-inside mt-2 space-y-1 opacity-80">
+        <ul class="list-disc list-outside pl-5 mt-2 space-y-1 opacity-80">
           @for (item of projectHighlights; track item) {
             <li>{{ item }}</li>
           }
@@ -78,11 +81,6 @@
           <div>
             <h3 class="font-semibold">Associate Consultant — Software Engineer</h3>
             <p class="text-sm opacity-70">Invincix (Singapore) · 2024 – Present</p>
-            <ul class="list-disc list-inside mt-2 space-y-1 text-sm opacity-80">
-              <li>Full-stack enterprise apps with C#, .NET, REST APIs, SQL Server and Angular</li>
-              <li>Clean architecture, SOLID and dependency injection across services</li>
-              <li>Background services, async workflows and Redis caching</li>
-            </ul>
           </div>
         </div>
       </section>

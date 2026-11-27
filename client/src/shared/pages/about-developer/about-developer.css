@@ -1,0 +1,19 @@
+/* Highlighted "View my portfolio" button: soft pulsing glow. */
+.portfolio-btn {
+  animation: portfolio-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes portfolio-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-secondary) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 8px color-mix(in oklab, var(--color-secondary) 0%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-btn {
+    animation: none;
+  }
+}

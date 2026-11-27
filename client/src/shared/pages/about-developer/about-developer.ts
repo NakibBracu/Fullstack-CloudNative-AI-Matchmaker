@@ -34,8 +34,9 @@ export class AboutDeveloper {
   /** Falls back to the initials avatar if the hosted photo can't load. */
   protected readonly photoFailed = signal(false);
 
+  protected readonly portfolioLink = `${this.portfolioUrl}/#/`;
+
   protected readonly links: ProfileLink[] = [
-    { label: 'Portfolio', url: `${this.portfolioUrl}/#/` },
     { label: 'GitHub', url: 'https://github.com/NakibBracu' },
     { label: 'LinkedIn', url: 'https://www.linkedin.com/in/md-nakib-rahaman-69246a132/' },
     { label: 'Medium', url: 'https://medium.com/@nakib.rahaman26' },
