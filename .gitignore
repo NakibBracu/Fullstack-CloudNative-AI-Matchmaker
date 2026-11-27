@@ -52,3 +52,6 @@ keys
 
 #exclude scripts attack locust
 docs/demo-slides/
+
+# Backup copies of secret env files (e.g. on the VPS)
+*.env.backup
