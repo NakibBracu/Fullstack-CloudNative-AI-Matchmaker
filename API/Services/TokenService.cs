@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using API.Entities;
+using API.Helpers;
 using API.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
@@ -41,6 +42,8 @@ public class TokenService(IConfiguration config, UserManager<AppUser> userManage
         {
             Subject = new ClaimsIdentity(claims),
             Expires = DateTime.UtcNow.AddMinutes(7),
+            Issuer = AuthTokenConstants.Issuer,
+            Audience = AuthTokenConstants.AccessAudience,
             SigningCredentials = creds
         };
 
@@ -77,8 +80,10 @@ public class TokenService(IConfiguration config, UserManager<AppUser> userManage
         {
             Subject = new ClaimsIdentity(claims),
             Expires = DateTime.UtcNow.AddMinutes(30), // Valid for 30 mins to complete profile
+            Issuer = AuthTokenConstants.Issuer,
+            // Its own audience, so the login pipeline (which expects AccessAudience) rejects it
+            Audience = AuthTokenConstants.ExternalRegistrationAudience,
             SigningCredentials = creds
-            // Intentionally omitting Issuer/Audience to match your CreateToken logic
         };
 
         var tokenHandler = new JwtSecurityTokenHandler();
@@ -99,8 +104,11 @@ public class TokenService(IConfiguration config, UserManager<AppUser> userManage
             {
                 ValidateIssuerSigningKey = true,
                 IssuerSigningKey = key,
-                ValidateIssuer = false,   // Matched to your CreateToken logic
-                ValidateAudience = false, // Matched to your CreateToken logic
+                ValidateIssuer = true,
+                ValidIssuer = AuthTokenConstants.Issuer,
+                ValidateAudience = true,
+                // Only external-registration tokens: a normal login token is refused here
+                ValidAudience = AuthTokenConstants.ExternalRegistrationAudience,
                 ValidateLifetime = true,
                 ClockSkew = TimeSpan.Zero
             }, out SecurityToken validatedToken);

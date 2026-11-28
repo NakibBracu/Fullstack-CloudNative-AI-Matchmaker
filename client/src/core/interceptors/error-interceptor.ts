@@ -1,10 +1,10 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError } from 'rxjs';
+import { catchError, switchMap, throwError } from 'rxjs';
 import { ToastService } from '../services/toast-service';
 import { NavigationExtras, Router } from '@angular/router';
 import { AccountService } from '../services/account-service';
-import { SKIP_GLOBAL_401 } from './http-context';
+import { RETRIED_AFTER_REFRESH, SKIP_GLOBAL_401 } from './http-context';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const toast = inject(ToastService);
@@ -69,6 +69,30 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
               // The request opted out of global 401 handling.
               // Pass the error directly to the component.
               throw error;
+            }
+
+            // The access token expired (e.g. the laptop slept or the tab was in the background),
+            // but the 7-day refresh cookie may still be valid: get a new token and retry once,
+            // instead of logging the user out in the middle of their work.
+            if (
+              accountService.currentUser() &&
+              !req.url.includes('account/refresh-token') &&
+              !req.context.get(RETRIED_AFTER_REFRESH)
+            ) {
+              return accountService.refreshSession().pipe(
+                switchMap((user) => {
+                  if (!user) {
+                    // No refresh cookie at all: the session is really over.
+                    toast.error('Session expired. Please log in again.');
+                    accountService.logout();
+                    router.navigateByUrl('/');
+                    return throwError(() => error);
+                  }
+                  return next(req.clone({ context: req.context.set(RETRIED_AFTER_REFRESH, true) }));
+                }),
+              );
+              // If the refresh call itself gets a 401, it passes through this interceptor
+              // (refresh-token URL, no retry) and the user is logged out below, as before.
             }
 
             toast.error('Session expired. Please log in again.');

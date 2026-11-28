@@ -306,8 +306,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     {
         ValidateIssuerSigningKey = true,
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(tokenKey)),
-        ValidateIssuer = false,
-        ValidateAudience = false
+        // Only accept tokens this API issued for logins. The Google external-registration
+        // token is signed with the same key but has a different audience, so it is rejected here.
+        ValidateIssuer = true,
+        ValidIssuer = AuthTokenConstants.Issuer,
+        ValidateAudience = true,
+        ValidAudience = AuthTokenConstants.AccessAudience,
+        // Default is 5 minutes, which let a "7-minute" token live ~12 minutes. 30 s covers clock drift.
+        ClockSkew = TimeSpan.FromSeconds(30)
     };
 
     options.Events = new JwtBearerEvents

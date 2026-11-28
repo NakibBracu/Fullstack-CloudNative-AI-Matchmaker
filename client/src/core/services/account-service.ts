@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { RegisterCreds, User } from '../../types/user';
-import { EMPTY, finalize, tap } from 'rxjs';
+import { EMPTY, finalize, Observable, shareReplay, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { LikesService } from './likes-service';
 import { PresenceService } from './presence-service';
@@ -233,33 +233,54 @@ export class AccountService {
     );
   }
 
+  // One shared refresh call. If several requests get a 401 at the same moment
+  // (e.g. after the laptop wakes up), they all wait for this single refresh instead of each starting one.
+  private refreshInFlight$: Observable<User | null> | null = null;
+
+  refreshSession(): Observable<User | null> {
+    if (!this.refreshInFlight$) {
+      this.refreshInFlight$ = this.refreshToken().pipe(
+        tap((user) => {
+          if (user) {
+            this.setCurrentUser(user);
+            this.startTokenRefreshInterval();
+          }
+        }),
+        finalize(() => (this.refreshInFlight$ = null)),
+        shareReplay(1),
+      );
+    }
+    return this.refreshInFlight$;
+  }
+
   startTokenRefreshInterval() {
     this.stopTokenRefreshInterval();
 
-    const scheduleNextRefresh = () => {
-      this.tokenRefreshTimeoutId = setTimeout(
-        () => {
-          this.http
-            .post<User>(this.baseUrl + 'account/refresh-token', {}, { withCredentials: true })
-            .subscribe({
-              next: (user) => {
-                if (user && user.token !== undefined) {
-                  this.setCurrentUser(user);
-                  scheduleNextRefresh();
-                } else {
-                  this.logout();
-                }
-              },
-              error: (error) => {
+    const scheduleNextRefresh = (delayMs: number) => {
+      this.tokenRefreshTimeoutId = setTimeout(() => {
+        this.http
+          .post<User>(this.baseUrl + 'account/refresh-token', {}, { withCredentials: true })
+          .subscribe({
+            next: (user) => {
+              if (user && user.token !== undefined) {
+                this.setCurrentUser(user);
+                scheduleNextRefresh(5 * 60 * 1000);
+              } else {
                 this.logout();
-              },
-            });
-        },
-        5 * 60 * 1000,
-      );
+              }
+            },
+            error: (error) => {
+              // 401 = the session really ended; the error interceptor already logged the user out.
+              if (error?.status === 401) return;
+              // Anything else (API restarting during a deploy, Wi-Fi blip, 5xx) is temporary:
+              // keep the user logged in and try again in 30 seconds.
+              scheduleNextRefresh(30 * 1000);
+            },
+          });
+      }, delayMs);
     };
 
-    scheduleNextRefresh();
+    scheduleNextRefresh(5 * 60 * 1000);
   }
 
   logout() {

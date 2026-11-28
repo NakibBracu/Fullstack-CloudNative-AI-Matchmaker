@@ -3,13 +3,16 @@ using API.Entities;
 using API.Extensions;
 using API.Helpers;
 using API.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
 {
-
+    // Every action needs the logged-in user. Without this, a missing/expired token reached the action,
+    // GetMemberId() threw and the client got a 500 instead of a 401 (so it couldn't refresh and retry).
+    [Authorize]
     public class MessagesController(IUnitOfWork uow) : BaseApiController
     {
         [HttpPost]
