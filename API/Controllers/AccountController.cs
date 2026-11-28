@@ -426,20 +426,26 @@ namespace API.Controllers
             // 2. MULTI-TAB GRACE PERIOD CHECK
             if (user.PreviousRefreshToken == refreshToken)
             {
+                // User has logged out since (RefreshToken cleared): the old token must not revive the session.
+                if (string.IsNullOrEmpty(user.RefreshToken) || user.RefreshTokenExpiry is null)
+                {
+                    logger.LogWarning("Grace token used after logout for user {UserId}. Rejected.", user.Id);
+                    return Unauthorized();
+                }
+
                 logger.LogInformation("Grace period token used for user {UserId}. Syncing tab.", user.Id);
 
-                // Do NOT rotate the token again. 
+                // Do NOT rotate the token again.
                 // Just re-apply the currently active token to ensure this background tab's cookies are synced.
-                var cookieOptions = new CookieOptions
-                {
-                    HttpOnly = true,
-                    Secure = true,
-                    SameSite = SameSiteMode.Strict,
-                    Expires = user.RefreshTokenExpiry
-                };
-                Response.Cookies.Append("refreshToken", user.RefreshToken, cookieOptions);
+                // Same cookie settings as the normal path (Domain included), so no duplicate cookie is created.
+                AppendRefreshTokenCookie(user.RefreshToken!, user.RefreshTokenExpiry!.Value);
 
-                return await user.ToDto(tokenService, userManager);
+                // Same as the normal path: token goes in the HttpOnly cookie, never in the response body.
+                var graceUserDto = await user.ToDto(tokenService, userManager);
+                SetAccessTokenCookie(graceUserDto.Token);
+                graceUserDto.Token = string.Empty;
+
+                return graceUserDto;
             }
 
             // 3. Normal flow: This is the first tab, so rotate the token
@@ -478,6 +484,7 @@ namespace API.Controllers
             }
 
             Response.Cookies.Delete("refreshToken", refreshCookieOptions);
+            if (!isLocalhost) DeleteHostOnlyRefreshTokenCookie(); // also remove any stray host-only copy
 
             // 2. Destroy the Access Token
             var accessCookieOptions = new CookieOptions
@@ -505,6 +512,9 @@ namespace API.Controllers
                 .ExecuteUpdateAsync(
                     setters => setters.SetProperty(u => u.RefreshToken, _ => null)
                     .SetProperty(u => u.RefreshTokenExpiry, _ => null)
+                    // Also kill the 60 s grace token, so no tab can refresh after logout
+                    .SetProperty(u => u.PreviousRefreshToken, _ => null)
+                    .SetProperty(u => u.PreviousRefreshTokenExpiry, _ => null)
                 );
             }
 

@@ -52,13 +52,21 @@ namespace API.Controllers
 
             await userManager.UpdateAsync(user);
 
+            AppendRefreshTokenCookie(refreshToken, user.RefreshTokenExpiry.Value);
+        }
+
+        // The ONE place the refreshToken cookie is written, so every path uses the same Domain/SameSite.
+        // (The grace-period path used to write it without Domain, which created a second, host-only
+        // "refreshToken" cookie next to the ".matchmakingcloudnative.shop" one.)
+        protected void AppendRefreshTokenCookie(string refreshToken, DateTime expires)
+        {
             var isLocalhost = Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase);
 
             var cookieOptions = new CookieOptions
             {
                 HttpOnly = true,
                 Secure = true,
-                Expires = DateTime.UtcNow.AddDays(7)
+                Expires = expires
             };
 
             if (isLocalhost)
@@ -69,9 +77,23 @@ namespace API.Controllers
             {
                 cookieOptions.SameSite = SameSiteMode.Strict;
                 cookieOptions.Domain = ".matchmakingcloudnative.shop";
+
+                // Clean up a stray host-only copy left by the old grace-period code (no Domain = host-only).
+                DeleteHostOnlyRefreshTokenCookie();
             }
 
             Response.Cookies.Append("refreshToken", refreshToken, cookieOptions);
+        }
+
+        // Removes the host-only "refreshToken" cookie (the one WITHOUT a Domain) in production.
+        protected void DeleteHostOnlyRefreshTokenCookie()
+        {
+            Response.Cookies.Delete("refreshToken", new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Strict
+            });
         }
     }
 }
