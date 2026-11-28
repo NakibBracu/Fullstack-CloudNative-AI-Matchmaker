@@ -5,7 +5,7 @@
     <img src="docs/images/animated-walkthrough-thumbnail.png" alt="Animated walkthrough of the whole app" width="720">
   </a>
   <br>
-  <strong>▶️ <a href="https://www.youtube.com/watch?v=kHHaPVGWOpw">Watch the 5-minute animated walkthrough</a></strong> · <a href="https://www.youtube.com/playlist?list=PLIj4d-5UFACk">full YouTube playlist</a> · <a href="#-demo-videos">all videos</a>
+  <strong>▶️ <a href="https://www.youtube.com/watch?v=kHHaPVGWOpw">Watch the 5-minute animated walkthrough</a></strong> · <a href="https://www.youtube.com/watch?v=JehA6cFZuMc">full production demo</a> · <a href="https://www.youtube.com/playlist?list=PLIj4d-5UFACk">full YouTube playlist</a> · <a href="#-demo-videos">all videos</a>
   <br><br>
   🌐 <strong>Live demo:</strong> <a href="https://matchmakingcloudnative.shop">matchmakingcloudnative.shop</a> <em>(available until December 2026)</em>
 </p>
@@ -47,7 +47,7 @@ A production-deployed matchmaking platform built with **ASP.NET Core 10** and **
 | Video | What it covers |
 |---|---|
 | ▶️ **[Animated walkthrough](https://www.youtube.com/watch?v=kHHaPVGWOpw)** (~5 min) | Every feature and the key design decision behind it, shown with animated diagrams and mock screens. |
-| ▶️ **Production demo** *(coming soon)* | Every feature end to end on the live site. |
+| ▶️ **[Production demo](https://www.youtube.com/watch?v=JehA6cFZuMc)** (~1h 43min) | Every feature end to end on the live site, with chapters so you can jump to any part. |
 | ▶️ **Running locally** *(coming soon)* | Setting up the secrets and starting the stack with `dev.sh`, step by step. |
 
 <!-- When a video is uploaded, replace its "**Title** *(coming soon)*" with
