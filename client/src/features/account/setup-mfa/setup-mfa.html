@@ -21,9 +21,12 @@
             <input
               type="tel"
               [(ngModel)]="phoneNumber"
-              placeholder="+1234567890"
+              placeholder="01XXXXXXXXX"
               class="input input-bordered w-full"
             />
+            <span class="text-xs text-base-content/60 mt-1">
+              Only Bangladeshi mobile numbers are supported for MFA right now.
+            </span>
           </div>
           <div class="card-actions mt-6">
             <button

@@ -4,6 +4,7 @@ using API.Entities;
 using API.Enums;
 using API.Extensions;
 using API.Filters;
+using API.Helpers;
 using API.Interfaces;
 using API.Jobs;
 using API.Metrics;
@@ -743,14 +744,16 @@ namespace API.Controllers
                     new { Message = "Too many requests. Please try again later." });
             }
 
-            // 2. Generate the OTP challenge
-            var (challengeId, plainOtp) = await otpService.GenerateOtpAsync(user.Email!, OtpPurpose.MfaSetup);
+            // 2. Generate the OTP challenge, bound to the phone number it is sent to,
+            //    so verify cannot save a different number with this code.
+            var phoneNumber = BdMobileNumber.Normalize(dto.PhoneNumber);
+            var (challengeId, plainOtp) = await otpService.GenerateOtpAsync(user.Email!, OtpPurpose.MfaSetup, phoneNumber);
 
             var userId = User.GetMemberId();
 
             // 3. Send SMS via Hangfire to the NEW phone number
             backgroundJobClient.Enqueue<MfaOtpSmsJob>(
-                job => job.SendMfaOtpSmsAsync(dto.PhoneNumber, plainOtp, MfaAction.SecurityVerification,userId));
+                job => job.SendMfaOtpSmsAsync(phoneNumber, plainOtp, MfaAction.SecurityVerification,userId));
 
             // 4. Return challenge ID for the frontend to hold onto
             return Ok(new
@@ -771,8 +774,10 @@ namespace API.Controllers
 
             if (user == null) return Unauthorized();
 
-            // 1. Use the overloaded method that returns the remaining attempts
-            var (isValid, verifiedEmail, attemptsLeft) = await otpService.VerifyOtpWithAttemptsAsync(dto.ChallengeId, dto.OtpCode, OtpPurpose.MfaSetup);
+            // 1. Use the overloaded method that returns the remaining attempts.
+            //    The phone number is part of the check: it must be the one the code was sent to.
+            var phoneNumber = BdMobileNumber.Normalize(dto.PhoneNumber);
+            var (isValid, verifiedEmail, attemptsLeft) = await otpService.VerifyOtpWithAttemptsAsync(dto.ChallengeId, dto.OtpCode, OtpPurpose.MfaSetup, phoneNumber);
 
             // Security check: Send back the precise remaining attempts
             if (!isValid || verifiedEmail != user.Email)
@@ -784,7 +789,7 @@ namespace API.Controllers
             }
 
             // 2. Apply the MFA settings to the user
-            user.PhoneNumber = dto.PhoneNumber;
+            user.PhoneNumber = phoneNumber;
             user.PhoneNumberConfirmed = true;
             user.TwoFactorEnabled = true;
 

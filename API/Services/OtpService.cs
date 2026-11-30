@@ -32,11 +32,11 @@ namespace API.Services
             _circuitBreaker = circuitBreaker;
         }
 
-        public async Task<(string ChallengeId, string PlainOtp)> GenerateOtpAsync(string email, OtpPurpose purpose)
+        public async Task<(string ChallengeId, string PlainOtp)> GenerateOtpAsync(string email, OtpPurpose purpose, string? binding = null)
         {
             var plainOtp = RandomNumberGenerator.GetInt32(100000, 999999).ToString();
             var challengeId = Guid.NewGuid().ToString();
-            var hashedOtp = HashOtp(plainOtp);
+            var hashedOtp = HashOtp(plainOtp, binding);
 
             var redisKey = $"otp:{challengeId}";
             var hashFields = new HashEntry[]
@@ -81,9 +81,10 @@ namespace API.Services
             }
         }
 
-        public async Task<(bool IsValid, string Email, int AttemptsLeft)> VerifyOtpWithAttemptsAsync(string challengeId, string plainOtp, OtpPurpose purpose)
+        public async Task<(bool IsValid, string Email, int AttemptsLeft)> VerifyOtpWithAttemptsAsync(string challengeId, string plainOtp, OtpPurpose purpose, string? binding = null)
         {
             var redisKey = $"otp:{challengeId}";
+            var submittedHash = HashOtp(plainOtp, binding);
 
             (int Status, string Email, int AttemptsLeft) redisResult;
             try
@@ -94,7 +95,7 @@ namespace API.Services
                     var result = await _redisDb.ScriptEvaluateAsync(
                         VerifyOtpLuaScript,
                         new RedisKey[] { redisKey },
-                        new RedisValue[] { HashOtp(plainOtp), purpose.ToString() });
+                        new RedisValue[] { submittedHash, purpose.ToString() });
 
                     var parts = (RedisResult[])result!;
                     return ((int)parts[0], (string?)parts[1] ?? string.Empty, (int)parts[2]);
@@ -103,13 +104,13 @@ namespace API.Services
             catch (Exception ex) when (IsRedisFailure(ex))
             {
                 LogRedisFallback(ex, "OTP verification", null);
-                return await VerifyInDatabaseAsync(challengeId, plainOtp, purpose);
+                return await VerifyInDatabaseAsync(challengeId, submittedHash, purpose);
             }
 
             // Not in Redis: the code may have been issued while Redis was down and stored
             // in the SQLite fallback table. Check there before reporting "not found".
             if (redisResult.Status == -1)
-                return await VerifyInDatabaseAsync(challengeId, plainOtp, purpose);
+                return await VerifyInDatabaseAsync(challengeId, submittedHash, purpose);
 
             return (redisResult.Status == 1, redisResult.Email, redisResult.AttemptsLeft);
         }
@@ -142,7 +143,7 @@ return {0, '', attempts}";
 
         // SQLite fallback. Each write is a single conditional statement, so concurrent
         // requests cannot spend the same attempt twice or succeed after attempts run out.
-        private async Task<(bool IsValid, string Email, int AttemptsLeft)> VerifyInDatabaseAsync(string challengeId, string plainOtp, OtpPurpose purpose)
+        private async Task<(bool IsValid, string Email, int AttemptsLeft)> VerifyInDatabaseAsync(string challengeId, string submittedHash, OtpPurpose purpose)
         {
             using var scope = _scopeFactory.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<Data.AppDbContext>();
@@ -162,7 +163,7 @@ return {0, '', attempts}";
                 return (false, string.Empty, 0);
             }
 
-            if (record.Hash == HashOtp(plainOtp))
+            if (record.Hash == submittedHash)
             {
                 // Only succeeds if the challenge still has attempts left at the moment of deletion.
                 var consumed = await dbContext.OtpRecords
@@ -250,10 +251,13 @@ return {0, '', attempts}";
         private static bool IsRedisFailure(Exception ex) =>
             ex is RedisException || ex is RedisTimeoutException || ex is BrokenCircuitException;
 
-        private string HashOtp(string plainOtp)
+        // With a binding, the hash covers "code|binding", so the same code with a different
+        // binding (e.g. another phone number) does not verify. Without one it is unchanged.
+        private string HashOtp(string plainOtp, string? binding = null)
         {
+            var input = binding == null ? plainOtp : $"{plainOtp}|{binding}";
             using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(_hmacSecret));
-            var hashBytes = hmac.ComputeHash(Encoding.UTF8.GetBytes(plainOtp));
+            var hashBytes = hmac.ComputeHash(Encoding.UTF8.GetBytes(input));
             return Convert.ToBase64String(hashBytes);
         }
 

@@ -51,9 +51,26 @@ export class SetupMfa implements OnInit, OnDestroy{
     this.presenceService.hubConnection?.off('OtpDeliveryFailed');
   }
 
+  // MFA SMS is delivered through a Bangladeshi gateway (BulkSMSBD), so only BD mobile numbers work.
+  // Must match the regex on SetupMfaRequestDto / SetupMfaVerifyDto in the API.
+  private readonly bdMobileRegex = /^(?:\+?880|0)1[3-9]\d{8}$/;
+  readonly bdOnlyMessage =
+    'MFA currently supports Bangladeshi mobile numbers only (e.g. 01XXXXXXXXX or +8801XXXXXXXXX).';
+
   requestOtp() {
-    this.isLoading = true;
     this.errorMessage = '';
+
+    // Allow users to type spaces or dashes, e.g. "017 1234-5678"
+    const normalized = this.phoneNumber.replace(/[\s-]/g, '');
+    if (!this.bdMobileRegex.test(normalized)) {
+      this.toast.warning(this.bdOnlyMessage);
+      this.errorMessage = this.bdOnlyMessage;
+      this.cdr.detectChanges();
+      return;
+    }
+    this.phoneNumber = normalized;
+
+    this.isLoading = true;
 
     // CHANGED: Now using the Idempotent method from AccountService
     this.accountService.requestMfaSetup(this.phoneNumber).subscribe({
@@ -67,8 +84,10 @@ export class SetupMfa implements OnInit, OnDestroy{
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading = false;
-        this.errorMessage =
-          err.error?.message || err.error?.Message || err.error || 'Failed to send OTP';
+        // The error interceptor turns ASP.NET validation errors (e.g. the BD-number rule) into a string[]
+        this.errorMessage = Array.isArray(err)
+          ? err.join(' ')
+          : err.error?.message || err.error?.Message || err.error || 'Failed to send OTP';
         this.cdr.detectChanges(); // Synchronous UI update
       },
     });
