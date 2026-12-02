@@ -4,7 +4,7 @@ import { catchError, switchMap, throwError } from 'rxjs';
 import { ToastService } from '../services/toast-service';
 import { NavigationExtras, Router } from '@angular/router';
 import { AccountService } from '../services/account-service';
-import { RETRIED_AFTER_REFRESH, SKIP_GLOBAL_401 } from './http-context';
+import { BACKGROUND_REQUEST, RETRIED_AFTER_REFRESH, SKIP_GLOBAL_401 } from './http-context';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const toast = inject(ToastService);
@@ -30,6 +30,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           req.url.includes('/ai-matches') &&
           (error.status === 403 || error.status === 502 || error.status === 503)
         ) {
+          throw error;
+        }
+
+        // Background requests fail silently (no toast, no redirect); 401 still goes through the refresh flow below.
+        if (req.context.get(BACKGROUND_REQUEST) && error.status !== 401) {
           throw error;
         }
 

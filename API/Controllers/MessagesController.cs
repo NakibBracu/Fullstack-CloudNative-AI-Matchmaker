@@ -49,6 +49,13 @@ namespace API.Controllers
             return await uow.MessageRepository.GetMessagesForMember(messageParams);      
         }
 
+        // Read-only: used for the unread badge in the navbar and the "(3)" in the browser tab title.
+        [HttpGet("unread-count")]
+        public async Task<ActionResult<int>> GetUnreadCount()
+        {
+            return Ok(await uow.MessageRepository.GetUnreadCount(User.GetMemberId()));
+        }
+
          [HttpGet("thread/{recipientId}")]
          public async Task<ActionResult<IReadOnlyList<MessageDto>>> GetMessageThread(string recipientId)
          {

@@ -12,6 +12,7 @@ public interface IMessageRepository
    Task<Message?> GetMessage(string messageId);
    Task<PaginatedResult<MessageDto>> GetMessagesForMember(MessageParams messageParams);
    Task<IReadOnlyList<MessageDto>> GetMessageThread(string currentMemberId, string recipientId);
+   Task<int> GetUnreadCount(string memberId);
 
     void AddGroup(Group group);
     Task RemoveConnection(string connectionId);

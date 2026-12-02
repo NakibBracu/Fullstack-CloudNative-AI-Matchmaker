@@ -36,7 +36,16 @@
           >Matches</a
         >
         <a routerLink="/lists" routerLinkActive="text-accent">Lists</a>
-        <a routerLink="/messages" routerLinkActive="text-accent">Messages</a>
+        <a routerLink="/messages" routerLinkActive="text-accent" class="relative">
+          Messages
+          @if (unreadMessages.label(); as unread) {
+            <span
+              class="absolute -top-2 -right-3 md:-right-4 min-w-4 h-4 md:min-w-5 md:h-5 px-1 rounded-full bg-error text-error-content text-[9px] md:text-xs font-bold leading-none flex items-center justify-center normal-case"
+              [attr.aria-label]="unread + ' unread messages'"
+              >{{ unread }}</span
+            >
+          }
+        </a>
         <a *appHasRole="['Admin', 'Moderator']" routerLink="/admin" routerLinkActive="text-accent"
           >Admin</a
         >

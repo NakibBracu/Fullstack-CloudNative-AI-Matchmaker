@@ -2,6 +2,7 @@ import { inject, Injectable, signal, NgZone } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { ToastService } from './toast-service';
 import { VideoCallService } from './video-call-service';
+import { UnreadMessagesService } from './unread-messages-service';
 import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
 import { User } from '../../types/user';
 import { Message } from '../../types/message';
@@ -25,6 +26,7 @@ export class PresenceService {
   private toast = inject(ToastService);
   private zone = inject(NgZone);
   private videoCallService = inject(VideoCallService);
+  private unreadMessages = inject(UnreadMessagesService);
 
   hubConnection?: HubConnection;
 
@@ -40,6 +42,11 @@ export class PresenceService {
         .build();
 
     this.hubConnection.start().catch(error => console.log(error));
+
+    // Unread-message count follows the presence hub: load it on login, and re-sync after a
+    // reconnect because messages may have arrived while the connection was down.
+    this.unreadMessages.start();
+    this.hubConnection.onreconnected(() => this.zone.run(() => this.unreadMessages.refresh()));
 
     // PRESENCE
     this.hubConnection.on('UserOnline', userId => {
@@ -60,6 +67,7 @@ export class PresenceService {
     // CHAT
     this.hubConnection.on('NewMessageReceived', (message: Message) => {
       this.zone.run(() => {
+        this.unreadMessages.increment();
         this.toast.info(
           message.senderDisplayName + ' has sent you a new message!',
           10000,
@@ -160,6 +168,7 @@ export class PresenceService {
       this.hubConnection.stop().catch(error => console.log(error));
     }
     this.onlineUsers.set([]);
+    this.unreadMessages.stop();
   }
 
   // ============================================================

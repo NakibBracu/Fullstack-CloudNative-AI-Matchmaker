@@ -77,6 +77,13 @@ public class MessageRepository(AppDbContext context) : IMessageRepository
 
     }
 
+    // Messages sent to this member that they haven't opened yet (opening a thread sets DateRead).
+    public async Task<int> GetUnreadCount(string memberId)
+    {
+        return await context.Messages.CountAsync(x =>
+            x.RecipientId == memberId && x.DateRead == null && x.RecipientDeleted == false);
+    }
+
     public async Task RemoveConnection(string connectionId)
     {
         await context.Connections.Where( x => x.ConnectionId == connectionId).ExecuteDeleteAsync();

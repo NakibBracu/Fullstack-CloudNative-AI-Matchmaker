@@ -2,10 +2,14 @@ import { HttpEvent, HttpInterceptorFn, HttpParams } from '@angular/common/http';
 import { BusyService } from '../services/busy-service';
 import { inject } from '@angular/core';
 import { delay, finalize, of, tap } from 'rxjs';
+import { BACKGROUND_REQUEST } from './http-context';
 
 const cache = new Map<string, HttpEvent<unknown>>();
 
 export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
+  // Background requests skip the spinner and the cache (a cached count would never change).
+  if (req.context.get(BACKGROUND_REQUEST)) return next(req);
+
   const busyService = inject(BusyService);
 
   const generateCacheKey = (url: string, params: HttpParams): string => {
@@ -55,10 +59,13 @@ export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
     }
   }
 
-  // Modified GET check: Bypass cache for open-tickets
-  if (req.method === 'GET') {
-    const isBypassedUrl = req.url.includes('/support/open-tickets');
+  // Never cache live data: open tickets, and messages (they arrive over SignalR, which never
+  // clears this cache, so a cached inbox would hide new messages until a page reload).
+  const isBypassedUrl =
+    req.url.includes('/support/open-tickets') || req.url.includes('/messages');
 
+  // Modified GET check: Bypass cache for live data
+  if (req.method === 'GET') {
     if (!isBypassedUrl) {
       const cachedResponse = cache.get(cacheKey);
       if (cachedResponse) {
@@ -72,7 +79,7 @@ export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
     delay(500), //for demo purposes
     tap((response) => {
       // Modified tap: Only save to cache if it's NOT a bypassed URL
-      if (!req.url.includes('/support/open-tickets')) {
+      if (!isBypassedUrl) {
         cache.set(cacheKey, response);
       }
     }),

@@ -5,6 +5,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ToastService } from '../../core/services/toast-service';
 import { themes } from '../themes';
 import { BusyService } from '../../core/services/busy-service';
+import { UnreadMessagesService } from '../../core/services/unread-messages-service';
 import { HasRole } from '../../shared/directives/has-role';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LoginErrorResponse } from '../../types/login-error-response';
@@ -28,6 +29,7 @@ export class Nav implements OnInit, OnDestroy {
   protected themes = themes;
   protected loading = signal(false);
   protected busyService = inject(BusyService);
+  protected unreadMessages = inject(UnreadMessagesService);
   showMfaPrompt = false;
   // Lockout tracking variables
   lockoutTimeRemaining = signal(0);

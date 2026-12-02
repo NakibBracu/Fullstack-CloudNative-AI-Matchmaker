@@ -4,6 +4,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { PaginatedResult } from '../../types/pagination';
 import { Message } from '../../types/message';
 import { AccountService } from './account-service';
+import { UnreadMessagesService } from './unread-messages-service';
 import {
   HubConnection
 } from '@microsoft/signalr/dist/esm/HubConnection';
@@ -21,6 +22,7 @@ export class MessageService {
 
   private http = inject(HttpClient);
   private accountService = inject(AccountService);
+  private unreadMessages = inject(UnreadMessagesService);
 
   private hubConnection?: HubConnection;
 
@@ -64,6 +66,9 @@ export class MessageService {
               message.senderId !== otherUserId
           }))
         );
+
+        // The server marked this thread as read before sending it, so the unread count dropped.
+        this.unreadMessages.refresh();
       }
     );
 
