@@ -14,15 +14,25 @@
     <p class="text-center text-xs opacity-60">Copyright © {{ currentYear }} <a routerLink="/about" class="link link-hover">Md. Nakib Rahaman</a>. All rights reserved.</p>
   </aside>
 
-  <!-- Integrated Payment Banner -->
-  <!-- Integrated Payment Banner -->
-  <div class="w-full flex justify-center mt-4">
-    <a target="_blank" href="https://www.sslcommerz.com/" title="SSLCommerz" class="block w-full max-w-4xl px-4">
-      <img 
-        class="w-full h-auto object-contain mix-blend-multiply opacity-90 hover:opacity-100 transition-opacity duration-200" 
-        src="https://securepay.sslcommerz.com/public/image/SSLCommerz-Pay-With-logo-All-Size-03.png" 
-        alt="SSLCommerz Payment Methods" 
-      />
+  <!-- Integrated Payment Banner: full width, white card so it reads the same in light and dark themes.
+       Picks the SSLCommerz layout that keeps logos readable at each width:
+       >=1280px: 2-row (5235x586) | 768-1279px: 3-row (3974x843) | <768px: 4-per-row vertical (1058x2702),
+       capped at max-w-xs on phones so it doesn't get excessively tall. -->
+  <div class="w-full mt-4">
+    <a target="_blank" rel="noopener" href="https://www.sslcommerz.com/" title="SSLCommerz"
+       class="block bg-white rounded-lg shadow-sm p-2 md:p-3">
+      <picture>
+        <source media="(min-width: 1280px)"
+                srcset="https://securepay.sslcommerz.com/public/image/SSLCommerz-Pay-With-logo-All-Size-01.png" />
+        <source media="(min-width: 768px)"
+                srcset="https://securepay.sslcommerz.com/public/image/SSLCommerz-Pay-With-logo-All-Size-06.png" />
+        <img
+          class="w-full h-auto max-w-xs mx-auto md:max-w-none"
+          src="https://securepay.sslcommerz.com/public/image/SSLCommerz-Pay-With-logo-All-Size-04.png"
+          alt="Pay with SSLCommerz: cards, mobile banking, internet banking and e-wallets"
+          loading="lazy"
+        />
+      </picture>
     </a>
   </div>
   
